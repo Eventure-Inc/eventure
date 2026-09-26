@@ -1,0 +1,867 @@
+<h2
+    class="sr-only"
+    style="
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    "
+>
+    Eventure calendar page showing a September month grid with the events the
+    user is attending or hosting.
+</h2>
+
+<div
+    style="
+        border: 0.5px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface-0);
+    "
+>
+    <div
+        style="
+            background: var(--surface-1);
+            border-bottom: 0.5px solid var(--border);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        "
+    >
+        <div
+            style="
+                width: 100%;
+                max-width: 520px;
+                height: 64px;
+                border: 1px dashed var(--border-strong);
+                border-radius: var(--radius);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+            "
+        >
+            <span
+                style="
+                    font-size: 11px;
+                    letter-spacing: 0.04em;
+                    color: var(--text-muted);
+                "
+                >advertisement</span
+            >
+            <span style="font-size: 11px; color: var(--text-muted)"
+                >728 × 90</span
+            >
+        </div>
+    </div>
+
+    <div
+        style="
+            background: var(--surface-2);
+            border-bottom: 0.5px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        "
+    >
+        <div style="display: flex; align-items: center; gap: 8px">
+            <div
+                style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 6px;
+                    background: #0f6e56;
+                    color: #fff;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 14px;
+                    font-weight: 500;
+                "
+            >
+                E
+            </div>
+            <span
+                style="
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+                >Eventure</span
+            >
+        </div>
+        <div
+            style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                margin-left: 6px;
+                font-size: 13px;
+            "
+        >
+            <span style="color: var(--text-secondary)">Home</span>
+            <span style="color: var(--text-secondary)">Events</span>
+            <span style="color: var(--text-secondary)">Groups</span>
+            <span style="color: var(--text-secondary)">People</span>
+            <span
+                style="
+                    color: var(--text-primary);
+                    font-weight: 500;
+                    border-bottom: 2px solid #0f6e56;
+                    padding-bottom: 2px;
+                "
+                >Calendar</span
+            >
+        </div>
+        <div
+            style="
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--text-secondary);
+            "
+        >
+            <span style="position: relative; display: inline-flex">
+                <i
+                    class="ti ti-bell"
+                    style="font-size: 18px"
+                    aria-hidden="true"
+                ></i>
+                <span
+                    style="
+                        position: absolute;
+                        top: -4px;
+                        right: -6px;
+                        min-width: 14px;
+                        height: 14px;
+                        border-radius: 7px;
+                        background: #993c1d;
+                        color: #fff;
+                        font-size: 10px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0 3px;
+                    "
+                    >2</span
+                >
+            </span>
+            <div
+                style="
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    background: var(--fill-control);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+            >
+                TL
+            </div>
+        </div>
+    </div>
+
+    <div
+        style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 16px 12px;
+        "
+    >
+        <span
+            style="
+                font-size: 22px;
+                font-weight: 500;
+                color: var(--text-primary);
+            "
+            >September 2026</span
+        >
+        <div
+            style="
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            "
+        >
+            <span
+                style="
+                    font-size: 12px;
+                    border: 0.5px solid var(--border-strong);
+                    border-radius: var(--radius);
+                    padding: 5px 10px;
+                    color: var(--text-primary);
+                "
+                >Today</span
+            >
+            <i
+                class="ti ti-chevron-left"
+                style="font-size: 18px; color: var(--text-secondary)"
+                aria-label="Previous month"
+            ></i>
+            <i
+                class="ti ti-chevron-right"
+                style="font-size: 18px; color: var(--text-secondary)"
+                aria-label="Next month"
+            ></i>
+        </div>
+    </div>
+
+    <div style="padding: 0 16px 12px">
+        <div
+            style="
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                overflow: hidden;
+                background: var(--surface-2);
+            "
+        >
+            <div
+                style="
+                    display: grid;
+                    grid-template-columns: repeat(7, minmax(0, 1fr));
+                    background: var(--surface-1);
+                    border-bottom: 0.5px solid var(--border);
+                "
+            >
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Sun
+                </div>
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Mon
+                </div>
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Tue
+                </div>
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Wed
+                </div>
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Thu
+                </div>
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Fri
+                </div>
+                <div
+                    style="
+                        font-size: 11px;
+                        color: var(--text-secondary);
+                        text-align: center;
+                        padding: 7px 0;
+                    "
+                >
+                    Sat
+                </div>
+            </div>
+
+            <div
+                style="
+                    display: grid;
+                    grid-template-columns: repeat(7, minmax(0, 1fr));
+                "
+            >
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-muted)"
+                        >30</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-muted)"
+                        >31</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >1</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >2</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >3</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >4</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >5</span
+                    >
+                    <div
+                        style="
+                            margin-top: 3px;
+                            font-size: 11px;
+                            background: var(--bg-accent);
+                            color: var(--text-accent);
+                            border-radius: 4px;
+                            padding: 2px 4px;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        "
+                    >
+                        Housewarming
+                    </div>
+                </div>
+
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >6</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >7</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >8</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span
+                        style="
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            width: 19px;
+                            height: 19px;
+                            border-radius: 50%;
+                            background: #0f6e56;
+                            color: #fff;
+                            font-size: 11px;
+                        "
+                        >9</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >10</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >11</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >12</span
+                    >
+                </div>
+
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >13</span
+                    >
+                    <div
+                        style="
+                            margin-top: 3px;
+                            font-size: 11px;
+                            background: var(--bg-accent);
+                            color: var(--text-accent);
+                            border-radius: 4px;
+                            padding: 2px 4px;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        "
+                    >
+                        Dinner at mom's
+                    </div>
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >14</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >15</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >16</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >17</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >18</span
+                    >
+                    <div
+                        style="
+                            margin-top: 3px;
+                            font-size: 11px;
+                            background: #0f6e56;
+                            color: #fff;
+                            border-radius: 4px;
+                            padding: 2px 4px;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        "
+                    >
+                        Game night
+                    </div>
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >19</span
+                    >
+                </div>
+
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >20</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >21</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >22</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >23</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >24</span
+                    >
+                    <div
+                        style="
+                            margin-top: 3px;
+                            font-size: 11px;
+                            background: var(--bg-accent);
+                            color: var(--text-accent);
+                            border-radius: 4px;
+                            padding: 2px 4px;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        "
+                    >
+                        Book club
+                    </div>
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >25</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-bottom: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >26</span
+                    >
+                </div>
+
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >27</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >28</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >29</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-primary)"
+                        >30</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-muted)"
+                        >1</span
+                    >
+                </div>
+                <div
+                    style="
+                        min-height: 66px;
+                        padding: 5px;
+                        border-right: 0.5px solid var(--border);
+                    "
+                >
+                    <span style="font-size: 11px; color: var(--text-muted)"
+                        >2</span
+                    >
+                </div>
+                <div style="min-height: 66px; padding: 5px">
+                    <span style="font-size: 11px; color: var(--text-muted)"
+                        >3</span
+                    >
+                    <div
+                        style="
+                            margin-top: 3px;
+                            font-size: 11px;
+                            background: #0f6e56;
+                            color: #fff;
+                            border-radius: 4px;
+                            padding: 2px 4px;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        "
+                    >
+                        Birthday
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div
+        style="
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 0 16px 16px;
+        "
+    >
+        <span
+            style="
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 11px;
+                color: var(--text-secondary);
+            "
+        >
+            <span
+                style="
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 3px;
+                    background: #0f6e56;
+                "
+            ></span>
+            Hosting
+        </span>
+        <span
+            style="
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 11px;
+                color: var(--text-secondary);
+            "
+        >
+            <span
+                style="
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 3px;
+                    background: var(--bg-accent);
+                    border: 0.5px solid var(--border-accent);
+                "
+            ></span>
+            Going
+        </span>
+        <span
+            style="
+                margin-left: auto;
+                font-size: 12px;
+                color: var(--text-accent);
+            "
+            >Export to Google Calendar</span
+        >
+    </div>
+</div>

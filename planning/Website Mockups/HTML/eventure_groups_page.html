@@ -1,0 +1,844 @@
+<h2
+    class="sr-only"
+    style="
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    "
+>
+    Eventure groups page showing stacked group cards, each with member avatars
+    and controls for managing who is in the group.
+</h2>
+
+<div
+    style="
+        border: 0.5px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface-0);
+    "
+>
+    <div
+        style="
+            background: var(--surface-1);
+            border-bottom: 0.5px solid var(--border);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        "
+    >
+        <div
+            style="
+                width: 100%;
+                max-width: 520px;
+                height: 64px;
+                border: 1px dashed var(--border-strong);
+                border-radius: var(--radius);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+            "
+        >
+            <span
+                style="
+                    font-size: 11px;
+                    letter-spacing: 0.04em;
+                    color: var(--text-muted);
+                "
+                >advertisement</span
+            >
+            <span style="font-size: 11px; color: var(--text-muted)"
+                >728 × 90</span
+            >
+        </div>
+    </div>
+
+    <div
+        style="
+            background: var(--surface-2);
+            border-bottom: 0.5px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        "
+    >
+        <div style="display: flex; align-items: center; gap: 8px">
+            <div
+                style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 6px;
+                    background: #0f6e56;
+                    color: #fff;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 14px;
+                    font-weight: 500;
+                "
+            >
+                E
+            </div>
+            <span
+                style="
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+                >Eventure</span
+            >
+        </div>
+        <div
+            style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                margin-left: 6px;
+                font-size: 13px;
+            "
+        >
+            <span style="color: var(--text-secondary)">Home</span>
+            <span style="color: var(--text-secondary)">Events</span>
+            <span
+                style="
+                    color: var(--text-primary);
+                    font-weight: 500;
+                    border-bottom: 2px solid #0f6e56;
+                    padding-bottom: 2px;
+                "
+                >Groups</span
+            >
+            <span style="color: var(--text-secondary)">People</span>
+            <span style="color: var(--text-secondary)">Calendar</span>
+        </div>
+        <div
+            style="
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--text-secondary);
+            "
+        >
+            <span style="position: relative; display: inline-flex">
+                <i
+                    class="ti ti-bell"
+                    style="font-size: 18px"
+                    aria-hidden="true"
+                ></i>
+                <span
+                    style="
+                        position: absolute;
+                        top: -4px;
+                        right: -6px;
+                        min-width: 14px;
+                        height: 14px;
+                        border-radius: 7px;
+                        background: #993c1d;
+                        color: #fff;
+                        font-size: 10px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0 3px;
+                    "
+                    >2</span
+                >
+            </span>
+            <div
+                style="
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    background: var(--fill-control);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+            >
+                TL
+            </div>
+        </div>
+    </div>
+
+    <div
+        style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 16px 4px;
+        "
+    >
+        <span
+            style="
+                font-size: 22px;
+                font-weight: 500;
+                color: var(--text-primary);
+            "
+            >Groups</span
+        >
+        <span
+            style="
+                font-size: 12px;
+                border: 0.5px solid var(--border-strong);
+                border-radius: var(--radius);
+                padding: 6px 12px;
+                color: var(--text-primary);
+            "
+            ><i
+                class="ti ti-plus"
+                style="font-size: 14px; vertical-align: -2px"
+                aria-hidden="true"
+            ></i>
+            New group</span
+        >
+    </div>
+
+    <div
+        style="
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 16px 14px;
+            font-size: 12px;
+            color: var(--text-muted);
+        "
+    >
+        <i class="ti ti-lock" style="font-size: 14px" aria-hidden="true"></i>
+        Only you can see your groups and what you named them
+    </div>
+
+    <div style="padding: 0 16px 16px">
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 10px;
+            "
+        >
+            <div style="display: flex; align-items: center; gap: 10px">
+                <div
+                    style="
+                        flex: none;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 8px;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                        font-weight: 500;
+                    "
+                >
+                    Fa
+                </div>
+                <div style="min-width: 0">
+                    <div
+                        style="
+                            font-size: 15px;
+                            font-weight: 500;
+                            color: var(--text-primary);
+                        "
+                    >
+                        Family
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted)">
+                        10 people
+                    </div>
+                </div>
+                <i
+                    class="ti ti-dots"
+                    style="
+                        margin-left: auto;
+                        font-size: 18px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Group options"
+                ></i>
+            </div>
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    margin-top: 12px;
+                    padding-top: 12px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >LL</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >CM</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >DR</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #185fa5;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >JL</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >RM</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: var(--fill-control);
+                        color: var(--text-secondary);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >+5</span
+                >
+                <span
+                    style="
+                        margin-left: auto;
+                        font-size: 12px;
+                        color: var(--text-accent);
+                    "
+                    >Manage people</span
+                >
+            </div>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 10px;
+            "
+        >
+            <div style="display: flex; align-items: center; gap: 10px">
+                <div
+                    style="
+                        flex: none;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 8px;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                        font-weight: 500;
+                    "
+                >
+                    Fr
+                </div>
+                <div style="min-width: 0">
+                    <div
+                        style="
+                            font-size: 15px;
+                            font-weight: 500;
+                            color: var(--text-primary);
+                        "
+                    >
+                        Friends
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted)">
+                        12 people
+                    </div>
+                </div>
+                <i
+                    class="ti ti-dots"
+                    style="
+                        margin-left: auto;
+                        font-size: 18px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Group options"
+                ></i>
+            </div>
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    margin-top: 12px;
+                    padding-top: 12px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >ER</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >DR</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >OM</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #185fa5;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >GK</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >JM</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: var(--fill-control);
+                        color: var(--text-secondary);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >+7</span
+                >
+                <span
+                    style="
+                        margin-left: auto;
+                        font-size: 12px;
+                        color: var(--text-accent);
+                    "
+                    >Manage people</span
+                >
+            </div>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 10px;
+            "
+        >
+            <div style="display: flex; align-items: center; gap: 10px">
+                <div
+                    style="
+                        flex: none;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 8px;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                        font-weight: 500;
+                    "
+                >
+                    Sc
+                </div>
+                <div style="min-width: 0">
+                    <div
+                        style="
+                            font-size: 15px;
+                            font-weight: 500;
+                            color: var(--text-primary);
+                        "
+                    >
+                        School
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted)">
+                        6 people
+                    </div>
+                </div>
+                <i
+                    class="ti ti-dots"
+                    style="
+                        margin-left: auto;
+                        font-size: 18px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Group options"
+                ></i>
+            </div>
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    margin-top: 12px;
+                    padding-top: 12px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >JM</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >GK</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >EB</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >OM</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #185fa5;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >DR</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: var(--fill-control);
+                        color: var(--text-secondary);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >+1</span
+                >
+                <span
+                    style="
+                        margin-left: auto;
+                        font-size: 12px;
+                        color: var(--text-accent);
+                    "
+                    >Manage people</span
+                >
+            </div>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 10px;
+            "
+        >
+            <div style="display: flex; align-items: center; gap: 10px">
+                <div
+                    style="
+                        flex: none;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 8px;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                        font-weight: 500;
+                    "
+                >
+                    Wo
+                </div>
+                <div style="min-width: 0">
+                    <div
+                        style="
+                            font-size: 15px;
+                            font-weight: 500;
+                            color: var(--text-primary);
+                        "
+                    >
+                        Work
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted)">
+                        18 people
+                    </div>
+                </div>
+                <i
+                    class="ti ti-dots"
+                    style="
+                        margin-left: auto;
+                        font-size: 18px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Group options"
+                ></i>
+            </div>
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    margin-top: 12px;
+                    padding-top: 12px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #185fa5;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >PS</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >MT</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >AK</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >SB</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >TN</span
+                >
+                <span
+                    style="
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: var(--fill-control);
+                        color: var(--text-secondary);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >+13</span
+                >
+                <span
+                    style="
+                        margin-left: auto;
+                        font-size: 12px;
+                        color: var(--text-accent);
+                    "
+                    >Manage people</span
+                >
+            </div>
+        </div>
+    </div>
+</div>

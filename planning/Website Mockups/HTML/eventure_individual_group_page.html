@@ -1,0 +1,663 @@
+<h2
+    class="sr-only"
+    style="
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    "
+>
+    Eventure individual group page for the Family group, with an inline search
+    to add connections and a list of people in the group with remove controls.
+</h2>
+
+<div
+    style="
+        border: 0.5px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface-0);
+    "
+>
+    <div
+        style="
+            background: var(--surface-1);
+            border-bottom: 0.5px solid var(--border);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        "
+    >
+        <div
+            style="
+                width: 100%;
+                max-width: 520px;
+                height: 64px;
+                border: 1px dashed var(--border-strong);
+                border-radius: var(--radius);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+            "
+        >
+            <span
+                style="
+                    font-size: 11px;
+                    letter-spacing: 0.04em;
+                    color: var(--text-muted);
+                "
+                >advertisement</span
+            >
+            <span style="font-size: 11px; color: var(--text-muted)"
+                >728 × 90</span
+            >
+        </div>
+    </div>
+
+    <div
+        style="
+            background: var(--surface-2);
+            border-bottom: 0.5px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        "
+    >
+        <div style="display: flex; align-items: center; gap: 8px">
+            <div
+                style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 6px;
+                    background: #0f6e56;
+                    color: #fff;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 14px;
+                    font-weight: 500;
+                "
+            >
+                E
+            </div>
+            <span
+                style="
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+                >Eventure</span
+            >
+        </div>
+        <div
+            style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                margin-left: 6px;
+                font-size: 13px;
+            "
+        >
+            <span style="color: var(--text-secondary)">Home</span>
+            <span style="color: var(--text-secondary)">Events</span>
+            <span
+                style="
+                    color: var(--text-primary);
+                    font-weight: 500;
+                    border-bottom: 2px solid #0f6e56;
+                    padding-bottom: 2px;
+                "
+                >Groups</span
+            >
+            <span style="color: var(--text-secondary)">People</span>
+            <span style="color: var(--text-secondary)">Calendar</span>
+        </div>
+        <div
+            style="
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--text-secondary);
+            "
+        >
+            <span style="position: relative; display: inline-flex">
+                <i
+                    class="ti ti-bell"
+                    style="font-size: 18px"
+                    aria-hidden="true"
+                ></i>
+                <span
+                    style="
+                        position: absolute;
+                        top: -4px;
+                        right: -6px;
+                        min-width: 14px;
+                        height: 14px;
+                        border-radius: 7px;
+                        background: #993c1d;
+                        color: #fff;
+                        font-size: 10px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0 3px;
+                    "
+                    >2</span
+                >
+            </span>
+            <div
+                style="
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    background: var(--fill-control);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+            >
+                TL
+            </div>
+        </div>
+    </div>
+
+    <div
+        style="
+            padding: 14px 16px 4px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        "
+    >
+        <i
+            class="ti ti-arrow-left"
+            style="font-size: 14px; vertical-align: -2px"
+            aria-hidden="true"
+        ></i>
+        Groups
+    </div>
+
+    <div
+        style="
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px 0;
+        "
+    >
+        <div
+            style="
+                flex: none;
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                background: #0f6e56;
+                color: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                font-weight: 500;
+            "
+        >
+            Fa
+        </div>
+        <div style="min-width: 0">
+            <div
+                style="
+                    font-size: 22px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    line-height: 1.2;
+                "
+            >
+                Family
+            </div>
+            <div
+                style="
+                    font-size: 12px;
+                    color: var(--text-muted);
+                    margin-top: 2px;
+                "
+            >
+                10 people · only visible to you
+            </div>
+        </div>
+        <i
+            class="ti ti-dots"
+            style="
+                margin-left: auto;
+                font-size: 20px;
+                color: var(--text-secondary);
+            "
+            aria-label="Group options"
+        ></i>
+    </div>
+
+    <div style="padding: 16px 16px 0">
+        <div style="display: flex; align-items: center; gap: 8px">
+            <i
+                class="ti ti-search"
+                style="font-size: 17px; color: var(--text-secondary)"
+                aria-hidden="true"
+            ></i>
+            <input
+                type="text"
+                placeholder="Add someone from your connections"
+                style="flex: 1"
+            />
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px">
+            Only people you're connected with can be added.
+            <span style="color: var(--text-accent)">Invite someone new</span>
+        </div>
+    </div>
+
+    <div style="padding: 14px 16px 16px">
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+            "
+        >
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >LL</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Linda L.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >CM</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Carol M.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >DR</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Dave R.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #185fa5;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >JL</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Jim L.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >RM</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Rachel M.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #0f6e56;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >BL</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Ben L.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #993c1d;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >NC</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Nina C.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #5f5e5a;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >PH</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Paul H.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #185fa5;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >SK</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Susan K.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 14px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                <span
+                    style="
+                        flex: none;
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: #534ab7;
+                        color: #fff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 11px;
+                    "
+                    >TL</span
+                >
+                <span style="font-size: 13px; color: var(--text-primary)"
+                    >Tom L.</span
+                >
+                <i
+                    class="ti ti-x"
+                    style="
+                        margin-left: auto;
+                        font-size: 16px;
+                        color: var(--text-secondary);
+                    "
+                    aria-label="Remove from group"
+                ></i>
+            </div>
+        </div>
+
+        <div
+            style="
+                font-size: 11px;
+                color: var(--text-muted);
+                margin-top: 10px;
+                line-height: 1.6;
+            "
+        >
+            Removing someone here only takes them off this list. They stay in
+            your connections and in any other groups.
+        </div>
+    </div>
+</div>

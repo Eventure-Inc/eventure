@@ -1,0 +1,631 @@
+<h2
+    class="sr-only"
+    style="
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    "
+>
+    Eventure create event form with fields for details, date and time, location,
+    an inline invite picker using group toggles and individual search, optional
+    capacity, and reminder settings.
+</h2>
+
+<div
+    style="
+        border: 0.5px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface-0);
+    "
+>
+    <div
+        style="
+            background: var(--surface-1);
+            border-bottom: 0.5px solid var(--border);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        "
+    >
+        <div
+            style="
+                width: 100%;
+                max-width: 520px;
+                height: 64px;
+                border: 1px dashed var(--border-strong);
+                border-radius: var(--radius);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+            "
+        >
+            <span
+                style="
+                    font-size: 11px;
+                    letter-spacing: 0.04em;
+                    color: var(--text-muted);
+                "
+                >advertisement</span
+            >
+            <span style="font-size: 11px; color: var(--text-muted)"
+                >728 × 90</span
+            >
+        </div>
+    </div>
+
+    <div
+        style="
+            background: var(--surface-2);
+            border-bottom: 0.5px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        "
+    >
+        <div style="display: flex; align-items: center; gap: 8px">
+            <div
+                style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 6px;
+                    background: #0f6e56;
+                    color: #fff;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 14px;
+                    font-weight: 500;
+                "
+            >
+                E
+            </div>
+            <span
+                style="
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+                >Eventure</span
+            >
+        </div>
+        <div
+            style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                margin-left: 6px;
+                font-size: 13px;
+            "
+        >
+            <span style="color: var(--text-secondary)">Home</span>
+            <span
+                style="
+                    color: var(--text-primary);
+                    font-weight: 500;
+                    border-bottom: 2px solid #0f6e56;
+                    padding-bottom: 2px;
+                "
+                >Events</span
+            >
+            <span style="color: var(--text-secondary)">Groups</span>
+            <span style="color: var(--text-secondary)">People</span>
+            <span style="color: var(--text-secondary)">Calendar</span>
+        </div>
+        <div
+            style="
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--text-secondary);
+            "
+        >
+            <span style="position: relative; display: inline-flex">
+                <i
+                    class="ti ti-bell"
+                    style="font-size: 18px"
+                    aria-hidden="true"
+                ></i>
+                <span
+                    style="
+                        position: absolute;
+                        top: -4px;
+                        right: -6px;
+                        min-width: 14px;
+                        height: 14px;
+                        border-radius: 7px;
+                        background: #993c1d;
+                        color: #fff;
+                        font-size: 10px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0 3px;
+                    "
+                    >2</span
+                >
+            </span>
+            <div
+                style="
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    background: var(--fill-control);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                "
+            >
+                TL
+            </div>
+        </div>
+    </div>
+
+    <div
+        style="
+            padding: 14px 16px 4px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        "
+    >
+        <i
+            class="ti ti-arrow-left"
+            style="font-size: 14px; vertical-align: -2px"
+            aria-hidden="true"
+        ></i>
+        Events
+    </div>
+
+    <div style="padding: 8px 16px 0">
+        <div
+            style="
+                font-size: 22px;
+                font-weight: 500;
+                color: var(--text-primary);
+            "
+        >
+            New event
+        </div>
+    </div>
+
+    <div style="padding: 16px">
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+            "
+        >
+            <div
+                style="
+                    font-size: 12px;
+                    color: var(--text-secondary);
+                    margin-bottom: 6px;
+                "
+            >
+                Event name
+            </div>
+            <input
+                type="text"
+                placeholder="Friday board game night"
+                style="width: 100%; margin-bottom: 14px"
+            />
+            <div
+                style="
+                    font-size: 12px;
+                    color: var(--text-secondary);
+                    margin-bottom: 6px;
+                "
+            >
+                Description
+            </div>
+            <textarea
+                rows="3"
+                placeholder="Bring a game if you have one. Snacks provided."
+                style="width: 100%"
+            ></textarea>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+            "
+        >
+            <div
+                style="
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin-bottom: 12px;
+                "
+            >
+                When
+            </div>
+            <div
+                style="
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 10px;
+                "
+            >
+                <div>
+                    <div
+                        style="
+                            font-size: 12px;
+                            color: var(--text-secondary);
+                            margin-bottom: 6px;
+                        "
+                    >
+                        Date
+                    </div>
+                    <input type="date" style="width: 100%" />
+                </div>
+                <div>
+                    <div
+                        style="
+                            font-size: 12px;
+                            color: var(--text-secondary);
+                            margin-bottom: 6px;
+                        "
+                    >
+                        Starts
+                    </div>
+                    <input type="time" style="width: 100%" />
+                </div>
+                <div>
+                    <div
+                        style="
+                            font-size: 12px;
+                            color: var(--text-secondary);
+                            margin-bottom: 6px;
+                        "
+                    >
+                        Ends
+                    </div>
+                    <input type="time" style="width: 100%" />
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+            "
+        >
+            <div
+                style="
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin-bottom: 12px;
+                "
+            >
+                Where
+            </div>
+            <input
+                type="text"
+                placeholder="Address or place name"
+                style="width: 100%"
+            />
+            <div
+                style="
+                    font-size: 11px;
+                    color: var(--text-muted);
+                    margin-top: 8px;
+                "
+            >
+                Invited people get a map link. Nobody else can see the address.
+            </div>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+            "
+        >
+            <div
+                style="
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin-bottom: 4px;
+                "
+            >
+                Who's invited
+            </div>
+            <div
+                style="
+                    font-size: 11px;
+                    color: var(--text-muted);
+                    margin-bottom: 12px;
+                "
+            >
+                Pick whole groups, then add anyone else individually.
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    margin-bottom: 14px;
+                "
+            >
+                <span
+                    style="
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        font-size: 12px;
+                        background: #0f6e56;
+                        color: #fff;
+                        border-radius: var(--radius);
+                        padding: 6px 11px;
+                    "
+                >
+                    <i
+                        class="ti ti-check"
+                        style="font-size: 14px"
+                        aria-hidden="true"
+                    ></i>
+                    Friends · 12
+                </span>
+                <span
+                    style="
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        font-size: 12px;
+                        background: #0f6e56;
+                        color: #fff;
+                        border-radius: var(--radius);
+                        padding: 6px 11px;
+                    "
+                >
+                    <i
+                        class="ti ti-check"
+                        style="font-size: 14px"
+                        aria-hidden="true"
+                    ></i>
+                    Family · 10
+                </span>
+                <span
+                    style="
+                        display: inline-flex;
+                        align-items: center;
+                        font-size: 12px;
+                        border: 0.5px solid var(--border-strong);
+                        color: var(--text-primary);
+                        border-radius: var(--radius);
+                        padding: 6px 11px;
+                    "
+                    >School · 6</span
+                >
+                <span
+                    style="
+                        display: inline-flex;
+                        align-items: center;
+                        font-size: 12px;
+                        border: 0.5px solid var(--border-strong);
+                        color: var(--text-primary);
+                        border-radius: var(--radius);
+                        padding: 6px 11px;
+                    "
+                    >Work · 18</span
+                >
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px">
+                <i
+                    class="ti ti-search"
+                    style="font-size: 17px; color: var(--text-secondary)"
+                    aria-hidden="true"
+                ></i>
+                <input
+                    type="text"
+                    placeholder="Add someone individually"
+                    style="flex: 1"
+                />
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    margin-top: 12px;
+                "
+            >
+                <span
+                    style="
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        font-size: 12px;
+                        background: var(--fill-control);
+                        color: var(--text-primary);
+                        border-radius: var(--radius);
+                        padding: 5px 9px;
+                    "
+                >
+                    <span
+                        style="
+                            width: 20px;
+                            height: 20px;
+                            border-radius: 50%;
+                            background: #185fa5;
+                            color: #fff;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 11px;
+                        "
+                        >GK</span
+                    >
+                    Grace K.
+                    <i
+                        class="ti ti-x"
+                        style="font-size: 13px; color: var(--text-secondary)"
+                        aria-label="Remove"
+                    ></i>
+                </span>
+                <span
+                    style="
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        font-size: 12px;
+                        background: var(--fill-control);
+                        color: var(--text-primary);
+                        border-radius: var(--radius);
+                        padding: 5px 9px;
+                    "
+                >
+                    <span
+                        style="
+                            width: 20px;
+                            height: 20px;
+                            border-radius: 50%;
+                            background: #993c1d;
+                            color: #fff;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 11px;
+                        "
+                        >OM</span
+                    >
+                    Omar M.
+                    <i
+                        class="ti ti-x"
+                        style="font-size: 13px; color: var(--text-secondary)"
+                        aria-label="Remove"
+                    ></i>
+                </span>
+            </div>
+
+            <div
+                style="
+                    font-size: 12px;
+                    color: var(--text-primary);
+                    margin-top: 14px;
+                    padding-top: 12px;
+                    border-top: 0.5px solid var(--border);
+                "
+            >
+                Inviting 23 people
+                <span style="color: var(--text-muted)"
+                    >· 22 from 2 groups, plus 2 individuals, 1 overlap</span
+                >
+            </div>
+        </div>
+
+        <div
+            style="
+                background: var(--surface-2);
+                border: 0.5px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+            "
+        >
+            <div
+                style="
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin-bottom: 12px;
+                "
+            >
+                Options
+            </div>
+
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    margin-bottom: 12px;
+                "
+            >
+                <input type="checkbox" id="cap" />
+                <label
+                    for="cap"
+                    style="font-size: 12px; color: var(--text-primary)"
+                    >Limit how many people can come</label
+                >
+                <input
+                    type="number"
+                    placeholder="No limit"
+                    style="margin-left: auto; width: 110px"
+                />
+            </div>
+            <div
+                style="
+                    font-size: 11px;
+                    color: var(--text-muted);
+                    margin-bottom: 14px;
+                    padding-bottom: 14px;
+                    border-bottom: 0.5px solid var(--border);
+                "
+            >
+                With a limit set, anyone who accepts after it fills joins a
+                waitlist.
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px">
+                <label
+                    for="rem"
+                    style="font-size: 12px; color: var(--text-primary)"
+                    >Remind everyone</label
+                >
+                <select id="rem" style="margin-left: auto; width: 150px">
+                    <option>1 day before</option>
+                    <option>2 hours before</option>
+                    <option>1 week before</option>
+                    <option>No reminder</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px">
+            <span style="font-size: 12px; color: var(--text-secondary)"
+                >Cancel</span
+            >
+            <span
+                style="
+                    margin-left: auto;
+                    background: #0f6e56;
+                    color: #fff;
+                    font-size: 13px;
+                    border-radius: var(--radius);
+                    padding: 10px 18px;
+                "
+                >Create and invite</span
+            >
+        </div>
+    </div>
+</div>
