@@ -7,6 +7,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -49,6 +51,26 @@ class User extends Authenticatable implements MustVerifyEmail
     public static function generateInviteToken(): string
     {
         return Str::random(32);
+    }
+
+    /**
+     * The email invites this user has sent to people without accounts.
+     *
+     * @return HasMany<EmailInvite, $this>
+     */
+    public function sentEmailInvites(): HasMany
+    {
+        return $this->hasMany(EmailInvite::class, 'inviter_id');
+    }
+
+    /**
+     * The email invite this user signed up through, if they were referred.
+     *
+     * @return HasOne<EmailInvite, $this>
+     */
+    public function acceptedEmailInvite(): HasOne
+    {
+        return $this->hasOne(EmailInvite::class, 'accepted_user_id');
     }
 
     /**
