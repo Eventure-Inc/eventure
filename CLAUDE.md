@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Eventure is a CIT capstone project: a social event-planning app where users host events, invite connections, RSVP (with waitlists), chat per event, and get reminders. The code is currently the Laravel blank Vue starter kit (Laravel 13, Inertia v3 + Vue 3, Tailwind v4, Fortify, Wayfinder, Pest 5) with no domain features built yet.
 
 Design artifacts live in `planning/` (binary docs/PDFs/PNGs, not code):
+
 - `planning/ER Diagram/Eventure Database ER diagram.png` — target schema: `users` (first/last name, phone, timezone, invite token), `connections` (user pair stored with `user_1_id` = smaller id, `user_2_id` = larger id; `requested_by`, status pending/accepted), `email_invites` (invites to people without accounts, tokenized signup link), `events` (host, location + Google `place_id`/`formatted_address`, starts/ends, nullable capacity = unlimited, `reminder_offset` minutes, `cancelled_at`), `event_invitations` (composite PK event+user; status invited/going/declined/waitlisted/cancelled; waitlist `position`), `messages` (per event, nullable user, type user/system).
 - `planning/Architecture/Eventure Low Level Architecture.png` — modules: auth & accounts, connections, events & invites, event chat, notifications & reminders; external Google Maps and email delivery; PostgreSQL planned for production.
 - `planning/Use Cases/` and `planning/Test Cases/` — per-feature use cases and test cases written by team members.
@@ -24,12 +25,14 @@ Users table so far: `name` (to be split into at least first and last name; remai
 Settled team decisions. Follow them unless the user changes one.
 
 **Workflow**
+
 - The app is not in production: change the schema by editing existing migrations, not by adding new ones, until told otherwise (rebuild locally with `php artisan migrate:fresh`).
 - Team members use different local databases (SQLite is the default); keep code portable across drivers. Tests use SQLite, so row-lock (`lockForUpdate`) behavior isn't truly exercised — accepted.
 - Ask before installing any package (e.g. Reverb, Google Maps, Tabler icons), at the point a feature needs it.
 - Business rules live in single-purpose action classes in `app/Actions/<Area>/` (like `app/Actions/Fortify`). No service layer. Controllers stay thin.
 
 **UI**
+
 - The PNG mockups in `planning/Website Mockups/` are the visual source of truth; the older `HTML/` mockups are only a guide to structure and spacing (their CSS variables are undefined).
 - Dark-only: no light theme, toggle, or `dark:` variants. Tailwind is preferred for styling.
 - Groups are dropped for initial development (may return later) — ignore Groups in the HTML mockups.
@@ -37,28 +40,31 @@ Settled team decisions. Follow them unless the user changes one.
 - Unread message counts and the event "View change log" are planned but low priority.
 
 **Auth**
+
 - Email verification is required for normal registration. 2FA and passkeys are disabled for now.
 - Login, registration, and password reset screens will be built later from the login mockup.
 - Registration is a single page/form for both normal signups and referral (invite-link) signups.
 
 **Connections**
+
 - Adding a connection is one email field: an existing account gets a connection request; an unregistered email gets an `email_invites` row and an emailed referral link (`/i/{token}`).
 - Registering through a referral link skips email verification — clicking the emailed link already proves control of that mailbox, so the account is created with `email_verified_at` already set. The new user then sees a pending connection-request prompt from the inviter (accept/decline).
 - Referral links expire after 7 days.
 
 **Events and invitations**
+
 - Hosts may invite past capacity. Capacity limits acceptances only: once full, further acceptances go on the waitlist (overrides use case EvtUsr03, which rejects).
 - An event invitation can be answered until the event ends.
 - The suggested answers in the plan's section 10 "Open decisions" are adopted:
-  - invitees get chat access on invitation
-  - static placeholder ad banner
-  - strict first-come-first-served waitlist
-  - chat becomes read-only after the event ends
-  - unanswered invites shown dimmed on the calendar
-  - removing a connection keeps existing RSVPs
-  - lowering capacity moves the most recent acceptances to the waitlist
-  - blocking users is out of scope
-  - S3's purpose (e.g. photos) is still undecided — ask before building uploads
+    - invitees get chat access on invitation
+    - static placeholder ad banner
+    - strict first-come-first-served waitlist
+    - chat becomes read-only after the event ends
+    - unanswered invites shown dimmed on the calendar
+    - removing a connection keeps existing RSVPs
+    - lowering capacity moves the most recent acceptances to the waitlist
+    - blocking users is out of scope
+    - S3's purpose (e.g. photos) is still undecided — ask before building uploads
 
 ## Commands
 
