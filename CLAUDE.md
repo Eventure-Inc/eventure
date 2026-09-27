@@ -18,7 +18,7 @@ Design artifacts live in `planning/` (binary docs/PDFs/PNGs, not code):
 
 Consult these when implementing domain features so models/migrations match the agreed design. The primary plan is `planning/eventure-project-plan-fall-2026.docx`; where it conflicts with older docs (use cases, the architecture doc, the HTML mockups), the plan and the decisions below win.
 
-Users table so far: `name` (to be split into at least first and last name; remaining fields are still being decided by the team), `email`, `password`, `timezone` (IANA, defaults to `app.timezone`), `invite_token` (unique, auto-generated, hidden from serialization), `is_admin` (not mass-assignable).
+Users table so far: `first_name`, `last_name`, `display_name` (nullable), `email`, `phone_number` (nullable), `password`, `timezone` (IANA, defaults to `app.timezone`), `invite_token` (unique, auto-generated, hidden from serialization), `is_admin` (not mass-assignable). `display_name` isn't on the ER diagram yet — update it when its source is next touched.
 
 ## Decisions
 

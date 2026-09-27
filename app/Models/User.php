@@ -16,8 +16,11 @@ use Illuminate\Support\Str;
 
 /**
  * @property int $id
- * @property string $name
+ * @property string $first_name
+ * @property string $last_name
+ * @property string|null $display_name
  * @property string $email
+ * @property string|null $phone_number
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string $timezone
@@ -27,7 +30,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'timezone'])]
+#[Fillable(['first_name', 'last_name', 'display_name', 'email', 'password', 'timezone', 'phone_number'])]
 #[Hidden(['password', 'remember_token', 'invite_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
