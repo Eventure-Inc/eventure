@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { home, logout } from '@/routes';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const fullName = computed(
+    () => `${user.value.first_name} ${user.value.last_name}`,
+);
+const initials = computed(() =>
+    `${user.value.first_name.charAt(0)}${user.value.last_name.charAt(0)}`.toUpperCase(),
+);
+
+const menuOpen = ref(false);
+const menuRef = ref<HTMLElement | null>(null);
+
+function handleOutsideClick(event: MouseEvent) {
+    if (menuRef.value && !menuRef.value.contains(event.target as Node)) {
+        menuOpen.value = false;
+    }
+}
+
+onMounted(() => document.addEventListener('click', handleOutsideClick));
+onUnmounted(() => document.removeEventListener('click', handleOutsideClick));
+
+const navItems = ['Events', 'People', 'Calendar'];
+</script>
+
+<template>
+    <div class="min-h-screen bg-neutral-950">
+        <div
+            class="flex justify-center border-b border-neutral-800 bg-neutral-900 px-4 py-3.5"
+        >
+            <div
+                class="flex h-16 w-full max-w-[520px] items-center justify-center gap-2 rounded-md border border-dashed border-neutral-600"
+            >
+                <span class="text-[11px] tracking-wide text-neutral-500"
+                    >advertisement</span
+                >
+                <span class="text-[11px] text-neutral-500">728 × 90</span>
+            </div>
+        </div>
+
+        <nav
+            class="flex items-center gap-3.5 border-b border-neutral-800 bg-neutral-900/60 px-4 py-2.5"
+        >
+            <Link :href="home()" class="flex items-center gap-2">
+                <span
+                    class="flex h-6.5 w-6.5 items-center justify-center rounded-md bg-brand text-sm font-medium text-white"
+                    >E</span
+                >
+                <span class="text-[15px] font-medium text-white">Eventure</span>
+            </Link>
+
+            <div class="ml-1.5 flex items-center gap-4 text-sm">
+                <Link
+                    :href="home()"
+                    class="border-b-2 border-brand pb-0.5 font-medium text-white"
+                    >Home</Link
+                >
+                <span
+                    v-for="item in navItems"
+                    :key="item"
+                    class="cursor-default text-neutral-500"
+                    title="Coming soon"
+                >
+                    {{ item }}
+                </span>
+            </div>
+
+            <div class="ml-auto flex items-center gap-3">
+                <button
+                    type="button"
+                    class="text-neutral-400 hover:text-neutral-300"
+                    title="Coming soon"
+                    aria-label="Notifications"
+                >
+                    <svg
+                        class="h-4.5 w-4.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                    </svg>
+                </button>
+
+                <div ref="menuRef" class="relative">
+                    <button
+                        type="button"
+                        class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-xs font-medium text-white"
+                        @click="menuOpen = !menuOpen"
+                    >
+                        {{ initials }}
+                    </button>
+
+                    <div
+                        v-if="menuOpen"
+                        class="absolute top-full right-0 z-10 mt-2 w-44 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg"
+                    >
+                        <p
+                            class="truncate border-b border-neutral-800 px-3 py-2 text-xs text-neutral-400"
+                        >
+                            {{ fullName }}
+                        </p>
+                        <Link
+                            :href="logout()"
+                            method="post"
+                            as="button"
+                            class="block w-full px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-800"
+                        >
+                            Sign out
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main>
+            <slot />
+        </main>
+    </div>
+</template>
