@@ -53,6 +53,10 @@ class FortifyServiceProvider extends ServiceProvider
             'email' => $request->query('email', ''),
         ]));
 
+        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [
+            'status' => $request->session()->get('status'),
+        ]));
+
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 

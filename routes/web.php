@@ -4,5 +4,5 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'))
-    ->middleware('auth')
+    ->middleware(['auth', 'verified'])
     ->name('home');
