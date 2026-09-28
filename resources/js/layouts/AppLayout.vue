@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { home, logout } from '@/routes';
+import { edit } from '@/routes/profile';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
@@ -108,6 +109,12 @@ const navItems = ['Events', 'People', 'Calendar'];
                         >
                             {{ fullName }}
                         </p>
+                        <Link
+                            :href="edit()"
+                            class="block px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800"
+                        >
+                            Edit profile
+                        </Link>
                         <Link
                             :href="logout()"
                             method="post"

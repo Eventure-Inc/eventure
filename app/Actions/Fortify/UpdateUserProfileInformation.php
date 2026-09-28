@@ -22,6 +22,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         Validator::make($input, [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
+            'display_name' => ['nullable', 'string', 'max:255'],
+            'phone_number' => ['nullable', 'string', 'max:30'],
+            'timezone' => ['required', 'string', 'timezone:all'],
 
             'email' => [
                 'required',
@@ -38,6 +41,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             $user->forceFill([
                 'first_name' => $input['first_name'],
                 'last_name' => $input['last_name'],
+                'display_name' => $input['display_name'] ?? null,
+                'phone_number' => $input['phone_number'] ?? null,
+                'timezone' => $input['timezone'],
                 'email' => $input['email'],
             ])->save();
         }
@@ -53,6 +59,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         $user->forceFill([
             'first_name' => $input['first_name'],
             'last_name' => $input['last_name'],
+            'display_name' => $input['display_name'] ?? null,
+            'phone_number' => $input['phone_number'] ?? null,
+            'timezone' => $input['timezone'],
             'email' => $input['email'],
             'email_verified_at' => null,
         ])->save();

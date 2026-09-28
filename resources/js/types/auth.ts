@@ -5,6 +5,7 @@ export type User = {
     display_name: string | null;
     email: string;
     phone_number: string | null;
+    timezone: string;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;
