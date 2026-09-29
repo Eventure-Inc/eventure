@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\ConnectionController;
+use App\Http\Controllers\EmailInviteController;
+use App\Http\Controllers\InviteLinkController;
+use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -15,3 +19,39 @@ Route::get('/profile', [ProfileController::class, 'edit'])
 Route::delete('/profile', [ProfileController::class, 'destroy'])
     ->middleware('auth')
     ->name('profile.destroy');
+
+Route::get('/people', [PeopleController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('people.index');
+
+Route::get('/people/invites', [PeopleController::class, 'invites'])
+    ->middleware(['auth', 'verified'])
+    ->name('people.invites');
+
+Route::post('/connections', [ConnectionController::class, 'store'])
+    ->middleware(['auth', 'verified', 'throttle:connections-email'])
+    ->name('connections.store');
+
+Route::post('/connections/{connection}/accept', [ConnectionController::class, 'accept'])
+    ->middleware(['auth', 'verified'])
+    ->name('connections.accept');
+
+Route::post('/connections/{connection}/decline', [ConnectionController::class, 'decline'])
+    ->middleware(['auth', 'verified'])
+    ->name('connections.decline');
+
+Route::delete('/connections/{connection}/cancel', [ConnectionController::class, 'cancel'])
+    ->middleware(['auth', 'verified'])
+    ->name('connections.cancel');
+
+Route::delete('/connections/{connection}', [ConnectionController::class, 'destroy'])
+    ->middleware(['auth', 'verified'])
+    ->name('connections.destroy');
+
+Route::delete('/email-invites/{emailInvite}', [EmailInviteController::class, 'destroy'])
+    ->middleware(['auth', 'verified'])
+    ->name('email-invites.destroy');
+
+// No auth middleware: guests use this link too, on their way to registration.
+Route::get('/i/{token}', [InviteLinkController::class, 'show'])
+    ->name('invite.show');

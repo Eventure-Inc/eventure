@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { initials } from '@/lib/utils';
 import { home, logout } from '@/routes';
+import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -9,9 +11,16 @@ const user = computed(() => page.props.auth.user);
 const fullName = computed(
     () => `${user.value.first_name} ${user.value.last_name}`,
 );
-const initials = computed(() =>
-    `${user.value.first_name.charAt(0)}${user.value.last_name.charAt(0)}`.toUpperCase(),
+const userInitials = computed(() =>
+    initials(user.value.first_name, user.value.last_name),
 );
+
+const activeTabClasses =
+    'border-b-2 border-brand pb-0.5 font-medium text-white';
+const inactiveTabClasses = 'text-neutral-500 hover:text-neutral-300';
+
+const isHomeActive = computed(() => page.component === 'Home');
+const isPeopleActive = computed(() => page.component === 'People');
 
 const menuOpen = ref(false);
 const menuRef = ref<HTMLElement | null>(null);
@@ -25,7 +34,7 @@ function handleOutsideClick(event: MouseEvent) {
 onMounted(() => document.addEventListener('click', handleOutsideClick));
 onUnmounted(() => document.removeEventListener('click', handleOutsideClick));
 
-const navItems = ['Events', 'People', 'Calendar'];
+const comingSoonItems = ['Events', 'Calendar'];
 </script>
 
 <template>
@@ -57,11 +66,20 @@ const navItems = ['Events', 'People', 'Calendar'];
             <div class="ml-1.5 flex items-center gap-4 text-sm">
                 <Link
                     :href="home()"
-                    class="border-b-2 border-brand pb-0.5 font-medium text-white"
+                    :class="
+                        isHomeActive ? activeTabClasses : inactiveTabClasses
+                    "
                     >Home</Link
                 >
+                <Link
+                    :href="peopleIndex()"
+                    :class="
+                        isPeopleActive ? activeTabClasses : inactiveTabClasses
+                    "
+                    >People</Link
+                >
                 <span
-                    v-for="item in navItems"
+                    v-for="item in comingSoonItems"
                     :key="item"
                     class="cursor-default text-neutral-500"
                     title="Coming soon"
@@ -97,7 +115,7 @@ const navItems = ['Events', 'People', 'Calendar'];
                         class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-xs font-medium text-white"
                         @click="menuOpen = !menuOpen"
                     >
-                        {{ initials }}
+                        {{ userInitials }}
                     </button>
 
                     <div

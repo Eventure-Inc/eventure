@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 import { Form, Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+
+const props = defineProps<{
+    referral?: {
+        kind: 'email_invite' | 'personal_link';
+        inviterName: string;
+        email?: string;
+    } | null;
+}>();
+
+const isEmailLocked = computed(() => props.referral?.kind === 'email_invite');
 
 function detectTimezone(): string {
     try {
@@ -26,12 +37,27 @@ const timezones = supportedTimezones();
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
+
+const emailInputClasses = computed(() =>
+    cn(
+        inputClasses,
+        isEmailLocked.value &&
+            'cursor-not-allowed border-neutral-800 bg-neutral-900 text-neutral-400 focus:border-neutral-800 focus:ring-0',
+    ),
+);
 </script>
 
 <template>
     <Head title="Create your account" />
 
     <AuthLayout title="Create your account">
+        <div
+            v-if="props.referral"
+            class="mb-4 rounded-md bg-brand/10 px-3 py-2 text-sm text-emerald-400"
+        >
+            {{ props.referral.inviterName }} invited you to connect on Eventure.
+        </div>
+
         <Form
             v-bind="store.form()"
             #default="{ errors, processing }"
@@ -95,7 +121,9 @@ const inputClasses =
                     required
                     autocomplete="username"
                     placeholder="name@example.com"
-                    :class="inputClasses"
+                    :value="isEmailLocked ? props.referral?.email : undefined"
+                    :readonly="isEmailLocked"
+                    :class="emailInputClasses"
                 />
                 <p v-if="errors.email" class="mt-1 text-xs text-red-400">
                     {{ errors.email }}

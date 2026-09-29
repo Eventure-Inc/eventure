@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Eventure is a CIT capstone project: a social event-planning app where users host events, invite connections, RSVP (with waitlists), chat per event, and get reminders. The code is currently the Laravel blank Vue starter kit (Laravel 13, Inertia v3 + Vue 3, Tailwind v4, Fortify, Wayfinder, Pest 5) with no domain features built yet.
+Eventure is a CIT capstone project: a social event-planning app where users host events, invite connections, RSVP (with waitlists), chat per event, and get reminders. The code started from the Laravel blank Vue starter kit (Laravel 13, Inertia v3 + Vue 3, Tailwind v4, Fortify, Wayfinder, Pest 5). Built so far: user accounts, email invites (referral signups), and Connections with the People page (`/people`, `/i/{token}`). Events, event invitations, chat, calendar, notifications, and everything past that are still unbuilt.
 
 Design artifacts live in `planning/` (binary docs/PDFs/PNGs, not code):
 
@@ -19,6 +19,8 @@ Design artifacts live in `planning/` (binary docs/PDFs/PNGs, not code):
 Consult these when implementing domain features so models/migrations match the agreed design. The primary plan is `planning/eventure-project-plan-fall-2026.docx`; where it conflicts with older docs (use cases, the architecture doc, the HTML mockups), the plan and the decisions below win.
 
 Users table so far: `first_name`, `last_name`, `display_name` (nullable), `email`, `phone_number` (nullable), `password`, `timezone` (IANA, defaults to `app.timezone`), `invite_token` (unique, auto-generated, hidden from serialization), `is_admin` (not mass-assignable). `display_name` isn't on the ER diagram yet — update it when its source is next touched.
+
+Connections table (built): `user_1_id`/`user_2_id` (smaller id first), `requested_by`, `status` (pending/accepted), `source` (`email`/`email_invite`/`personal_link`/null — one field beyond the ER diagram, used only to caption the People page's incoming-request rows), `requested_at`, `responded_at`. **The ER diagram PNG still needs a manual update to add `source`** — nothing in this session's tooling can edit that image.
 
 ## Decisions
 
