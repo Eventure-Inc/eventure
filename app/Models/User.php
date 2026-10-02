@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -88,5 +89,36 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'is_admin' => 'boolean',
         ];
+    }
+
+    /**
+     * The events this user is hosting.
+     *
+     * @return HasMany<Event, $this>
+     */
+    public function hostedEvents(): HasMany
+    {
+        return $this->hasMany(Event::class, 'host_id');
+    }
+
+    /**
+     * The invitations this user has received to other people's events.
+     *
+     * @return HasMany<EventInvitation, $this>
+     */
+    public function eventInvitations(): HasMany
+    {
+        return $this->hasMany(EventInvitation::class);
+    }
+
+    /**
+     * The events this user has been invited to, with their invitation details on ->pivot.
+     *
+     * @return BelongsToMany<Event, $this>
+     */
+    public function invitedEvents(): BelongsToMany
+    {
+        return $this->belongsToMany(Event::class, 'event_invitations')
+            ->withPivot('status', 'position', 'invited_at', 'responded_at');
     }
 }
