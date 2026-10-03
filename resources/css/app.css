@@ -11,3 +11,7 @@
     --color-brand: #0f6e56;
     --color-brand-hover: #0c5c48;
 }
+
+html {
+    color-scheme: dark;
+}

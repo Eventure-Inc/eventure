@@ -2,13 +2,14 @@
 
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\EmailInviteController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InviteLinkController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home'))
+Route::get('/', [HomeController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('home');
 
@@ -39,6 +40,10 @@ Route::post('/connections/{connection}/accept', [ConnectionController::class, 'a
 Route::post('/connections/{connection}/decline', [ConnectionController::class, 'decline'])
     ->middleware(['auth', 'verified'])
     ->name('connections.decline');
+
+Route::post('/events', [EventController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.store');
 
 Route::delete('/connections/{connection}/cancel', [ConnectionController::class, 'cancel'])
     ->middleware(['auth', 'verified'])

@@ -1,12 +1,33 @@
 <script setup lang="ts">
+import CreateEventModal from '@/components/CreateEventModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type { HomePageProps } from '@/types';
 import { Head } from '@inertiajs/vue3';
+import { ref } from 'vue';
+
+defineProps<HomePageProps>();
+
+const creatingEvent = ref(false);
 </script>
 
 <template>
     <Head title="Home" />
 
+    <CreateEventModal
+        v-if="creatingEvent"
+        :connections="inviteableConnections"
+        @close="creatingEvent = false"
+    />
+
     <AppLayout>
+        <div v-if="status" class="mx-auto mt-4 max-w-6xl px-4">
+            <div
+                class="rounded-md bg-brand/10 px-3 py-2 text-sm text-emerald-400"
+            >
+                {{ status }}
+            </div>
+        </div>
+
         <div
             class="mx-auto grid max-w-6xl grid-cols-1 gap-4 p-4 lg:grid-cols-[2fr_1fr]"
         >
@@ -17,9 +38,8 @@ import { Head } from '@inertiajs/vue3';
                     </h1>
                     <button
                         type="button"
-                        disabled
-                        title="Event creation is coming soon"
-                        class="cursor-not-allowed rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-neutral-500"
+                        class="rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500"
+                        @click="creatingEvent = true"
                     >
                         + Create event
                     </button>
