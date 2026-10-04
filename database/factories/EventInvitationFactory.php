@@ -58,4 +58,15 @@ class EventInvitationFactory extends Factory
             'responded_at' => now(),
         ]);
     }
+
+    /**
+     * The invitee accepted earlier, then withdrew.
+     */
+    public function cancelled(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => EventInvitation::STATUS_CANCELLED,
+            'responded_at' => now(),
+        ]);
+    }
 }

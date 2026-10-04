@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import CreateEventModal from '@/components/CreateEventModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Head } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import invitation from '@/routes/events/invitation';
+import { Form, Head, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import type { EventCardData, HomePageProps } from '@/types';
 
 const props = defineProps<HomePageProps>();
@@ -20,6 +21,32 @@ function attendance(event: EventCardData): string {
 }
 
 const creatingEvent = ref(false);
+
+const leavingEventId = ref<number | null>(null);
+const leaveForm = useForm({});
+
+const leavingEvent = computed(() =>
+    props.upcomingEvents.find((event) => event.id === leavingEventId.value),
+);
+
+function confirmLeave(eventId: number) {
+    leavingEventId.value = eventId;
+}
+
+function cancelLeave() {
+    leavingEventId.value = null;
+}
+
+function leaveEvent() {
+    if (leavingEventId.value === null) {
+        return;
+    }
+
+    leaveForm.delete(invitation.cancel.url(leavingEventId.value), {
+        preserveScroll: true,
+        onSuccess: () => (leavingEventId.value = null),
+    });
+}
 </script>
 
 <template>
@@ -86,9 +113,20 @@ const creatingEvent = ref(false);
                             {{ event.startsAt }} · {{ event.location }}
                         </p>
                         <p
-                            class="mt-3 border-t border-neutral-800 pt-3 text-sm text-neutral-500"
+                            class="mt-3 flex items-center justify-between border-t border-neutral-800 pt-3 text-sm text-neutral-500"
                         >
-                            {{ event.hostName }} · {{ attendance(event) }}
+                            <span
+                                >{{ event.hostName }} ·
+                                {{ attendance(event) }}</span
+                            >
+                            <button
+                                v-if="event.role !== 'hosting'"
+                                type="button"
+                                class="shrink-0 text-sm text-neutral-400 hover:text-neutral-200"
+                                @click="confirmLeave(event.id)"
+                            >
+                                Leave event
+                            </button>
                         </p>
                     </div>
                 </div>
@@ -121,9 +159,79 @@ const creatingEvent = ref(false);
                         <p class="text-sm text-neutral-500">
                             {{ event.hostName }} · {{ attendance(event) }}
                         </p>
+                        <div
+                            class="mt-3 flex gap-2 border-t border-neutral-800 pt-3"
+                        >
+                            <Form
+                                v-bind="invitation.accept.form(event.id)"
+                                #default="{ processing }"
+                            >
+                                <button
+                                    type="submit"
+                                    :disabled="processing"
+                                    class="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-60"
+                                >
+                                    Accept
+                                </button>
+                            </Form>
+                            <Form
+                                v-bind="invitation.decline.form(event.id)"
+                                #default="{ processing }"
+                            >
+                                <button
+                                    type="submit"
+                                    :disabled="processing"
+                                    class="px-2 py-1.5 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-60"
+                                >
+                                    Decline
+                                </button>
+                            </Form>
+                        </div>
                     </div>
                 </div>
             </section>
         </div>
+
+        <Teleport to="body">
+            <div
+                v-if="leavingEvent"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="cancelLeave"
+            >
+                <div
+                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-2 text-base font-medium text-white">
+                        Leave event
+                    </h2>
+                    <p class="mb-4 text-sm text-neutral-400">
+                        Leave {{ leavingEvent.name }}? If there's a waitlist,
+                        your spot will go to the next person in line.
+                    </p>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                            @click="cancelLeave"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="leaveForm.processing"
+                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
+                            @click="leaveEvent"
+                        >
+                            {{
+                                leaveForm.processing
+                                    ? 'Leaving…'
+                                    : 'Leave event'
+                            }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
     </AppLayout>
 </template>

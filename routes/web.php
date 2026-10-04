@@ -3,6 +3,7 @@
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\EmailInviteController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventInvitationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InviteLinkController;
 use App\Http\Controllers\PeopleController;
@@ -44,6 +45,18 @@ Route::post('/connections/{connection}/decline', [ConnectionController::class, '
 Route::post('/events', [EventController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('events.store');
+
+Route::post('/events/{event}/invitation/accept', [EventInvitationController::class, 'accept'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.invitation.accept');
+
+Route::post('/events/{event}/invitation/decline', [EventInvitationController::class, 'decline'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.invitation.decline');
+
+Route::delete('/events/{event}/invitation', [EventInvitationController::class, 'cancel'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.invitation.cancel');
 
 Route::delete('/connections/{connection}/cancel', [ConnectionController::class, 'cancel'])
     ->middleware(['auth', 'verified'])
