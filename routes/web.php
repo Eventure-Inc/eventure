@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\EmailInviteController;
 use App\Http\Controllers\EventController;
@@ -21,6 +22,14 @@ Route::get('/profile', [ProfileController::class, 'edit'])
 Route::delete('/profile', [ProfileController::class, 'destroy'])
     ->middleware('auth')
     ->name('profile.destroy');
+
+Route::get('/calendar', [CalendarController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('calendar.index');
+
+Route::get('/calendar/events', [CalendarController::class, 'events'])
+    ->middleware(['auth', 'verified'])
+    ->name('calendar.events');
 
 Route::get('/people', [PeopleController::class, 'index'])
     ->middleware(['auth', 'verified'])

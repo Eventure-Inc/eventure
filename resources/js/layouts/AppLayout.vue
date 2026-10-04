@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { initials } from '@/lib/utils';
 import { home, logout } from '@/routes';
+import { index as calendarIndex } from '@/routes/calendar';
 import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -21,6 +22,7 @@ const inactiveTabClasses = 'text-neutral-500 hover:text-neutral-300';
 
 const isHomeActive = computed(() => page.component === 'Home');
 const isPeopleActive = computed(() => page.component === 'People');
+const isCalendarActive = computed(() => page.component === 'Calendar');
 
 const menuOpen = ref(false);
 const menuRef = ref<HTMLElement | null>(null);
@@ -34,7 +36,7 @@ function handleOutsideClick(event: MouseEvent) {
 onMounted(() => document.addEventListener('click', handleOutsideClick));
 onUnmounted(() => document.removeEventListener('click', handleOutsideClick));
 
-const comingSoonItems = ['Events', 'Calendar'];
+const comingSoonItems = ['Events'];
 </script>
 
 <template>
@@ -77,6 +79,13 @@ const comingSoonItems = ['Events', 'Calendar'];
                         isPeopleActive ? activeTabClasses : inactiveTabClasses
                     "
                     >People</Link
+                >
+                <Link
+                    :href="calendarIndex()"
+                    :class="
+                        isCalendarActive ? activeTabClasses : inactiveTabClasses
+                    "
+                    >Calendar</Link
                 >
                 <span
                     v-for="item in comingSoonItems"

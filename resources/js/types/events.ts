@@ -23,3 +23,22 @@ export type EventCardData = {
     role: 'hosting' | 'going' | 'waitlisted';
     waitlistPosition: number | null;
 };
+
+export type CalendarEventRole = 'hosting' | 'going' | 'waitlisted' | 'invited';
+
+export type CalendarEvent = {
+    id: string;
+    title: string;
+    start: string;
+    end: string;
+    className: string;
+    extendedProps: {
+        eventId: number;
+        location: string;
+        hostName: string;
+        role: CalendarEventRole;
+        waitlistPosition: number | null;
+        goingCount: number;
+        capacity: number | null;
+    };
+};
