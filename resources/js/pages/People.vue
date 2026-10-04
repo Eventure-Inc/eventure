@@ -5,7 +5,7 @@ import { accept, cancel, decline, destroy, store } from '@/routes/connections';
 import { invites } from '@/routes/people';
 import type { ConnectionPerson, PeoplePageProps } from '@/types';
 import { Form, Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps<PeoplePageProps>();
 
@@ -82,6 +82,21 @@ function confirmRemoval(connectionId: number) {
 function cancelRemoval() {
     removingConnectionId.value = null;
 }
+
+function closeMenuOnOutsideClick(event: MouseEvent) {
+    if (openMenuId.value === null) {
+        return;
+    }
+
+    if (!(event.target as HTMLElement).closest('[data-person-menu]')) {
+        openMenuId.value = null;
+    }
+}
+
+onMounted(() => document.addEventListener('click', closeMenuOnOutsideClick));
+onUnmounted(() =>
+    document.removeEventListener('click', closeMenuOnOutsideClick),
+);
 
 function removeConnection() {
     if (removingConnectionId.value === null) {
@@ -290,7 +305,7 @@ function removeConnection() {
                     :seed="person.connectionId"
                 >
                     <template #actions>
-                        <div class="relative">
+                        <div class="relative" data-person-menu>
                             <button
                                 type="button"
                                 class="px-2 py-1.5 text-sm text-neutral-400 hover:text-neutral-200"
