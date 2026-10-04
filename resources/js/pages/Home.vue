@@ -1,11 +1,23 @@
 <script setup lang="ts">
 import CreateEventModal from '@/components/CreateEventModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { HomePageProps } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import type { EventCardData, HomePageProps } from '@/types';
 
-defineProps<HomePageProps>();
+const props = defineProps<HomePageProps>();
+
+const badges = {
+    hosting: { label: 'Hosting', classes: 'bg-blue-950 text-blue-300' },
+    going: { label: 'Going', classes: 'bg-emerald-950 text-emerald-400' },
+    waitlisted: { label: 'Waitlist', classes: 'bg-amber-950 text-amber-400' },
+};
+
+function attendance(event: EventCardData): string {
+    return event.capacity === null
+        ? `${event.goingCount} going`
+        : `${event.goingCount} of ${event.capacity} going`;
+}
 
 const creatingEvent = ref(false);
 </script>
@@ -45,20 +57,71 @@ const creatingEvent = ref(false);
                     </button>
                 </div>
                 <div
+                    v-if="props.upcomingEvents.length === 0"
                     class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
                 >
                     No upcoming events yet.
+                </div>
+                <div v-else class="space-y-3">
+                    <div
+                        v-for="event in props.upcomingEvents"
+                        :key="event.id"
+                        class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
+                    >
+                        <div class="flex items-start justify-between gap-3">
+                            <h3 class="font-medium text-white">
+                                {{ event.name }}
+                            </h3>
+                            <span
+                                class="shrink-0 rounded-md px-2 py-0.5 text-xs"
+                                :class="badges[event.role].classes"
+                            >
+                                {{ badges[event.role].label }}
+                                <template v-if="event.role === 'waitlisted'">
+                                    · #{{ event.waitlistPosition }}
+                                </template>
+                            </span>
+                        </div>
+                        <p class="mt-1 text-sm text-neutral-300">
+                            {{ event.startsAt }} · {{ event.location }}
+                        </p>
+                        <p
+                            class="mt-3 border-t border-neutral-800 pt-3 text-sm text-neutral-500"
+                        >
+                            {{ event.hostName }} · {{ attendance(event) }}
+                        </p>
+                    </div>
                 </div>
             </section>
 
             <section>
                 <h2 class="mb-3 text-base font-medium text-white">
                     Awaiting your reply
+                    <span class="ml-1 text-sm text-neutral-500">{{
+                        props.awaitingReply.length
+                    }}</span>
                 </h2>
+
                 <div
+                    v-if="props.awaitingReply.length === 0"
                     class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
                 >
                     No invitations awaiting your reply.
+                </div>
+                <div v-else class="space-y-3">
+                    <div
+                        v-for="event in props.awaitingReply"
+                        :key="event.id"
+                        class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
+                    >
+                        <h3 class="font-medium text-white">{{ event.name }}</h3>
+                        <p class="mt-1 text-sm text-neutral-300">
+                            {{ event.startsAt }}
+                        </p>
+                        <p class="text-sm text-neutral-500">
+                            {{ event.hostName }} · {{ attendance(event) }}
+                        </p>
+                    </div>
                 </div>
             </section>
         </div>

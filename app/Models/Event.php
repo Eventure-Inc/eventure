@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable $ends_at
  * @property int|null $capacity
+ * @property int $going_count
  * @property int $reminder_offset
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable|null $created_at
