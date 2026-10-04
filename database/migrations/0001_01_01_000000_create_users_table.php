@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('password');
             $table->string('timezone');
             $table->string('invite_token')->unique();
+            $table->string('calendar_feed_token')->unique();
             $table->boolean('is_admin')->default(false);
             $table->rememberToken();
             $table->timestamps();

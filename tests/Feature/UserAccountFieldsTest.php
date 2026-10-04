@@ -33,6 +33,21 @@ test('the invite token is hidden when a user is serialized', function () {
     expect($user->toArray())->not->toHaveKey('invite_token');
 });
 
+test('new users receive a unique calendar feed token', function () {
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+
+    expect($first->calendar_feed_token)->toHaveLength(32)
+        ->and($second->calendar_feed_token)->toHaveLength(32)
+        ->and($first->calendar_feed_token)->not->toBe($second->calendar_feed_token);
+});
+
+test('the calendar feed token is hidden when a user is serialized', function () {
+    $user = User::factory()->create();
+
+    expect($user->toArray())->not->toHaveKey('calendar_feed_token');
+});
+
 test('registration stores the submitted timezone', function () {
     $this->post('/register', registrationData(['timezone' => 'America/Detroit']));
 

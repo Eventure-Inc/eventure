@@ -26,13 +26,14 @@ use Illuminate\Support\Str;
  * @property string $password
  * @property string $timezone
  * @property string $invite_token
+ * @property string $calendar_feed_token
  * @property bool $is_admin
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['first_name', 'last_name', 'display_name', 'email', 'password', 'timezone', 'phone_number'])]
-#[Hidden(['password', 'remember_token', 'invite_token'])]
+#[Hidden(['password', 'remember_token', 'invite_token', 'calendar_feed_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -46,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail
         static::creating(function (User $user): void {
             $user->timezone ??= config('app.timezone');
             $user->invite_token ??= static::generateInviteToken();
+            $user->calendar_feed_token ??= static::generateCalendarFeedToken();
         });
     }
 
@@ -53,6 +55,14 @@ class User extends Authenticatable implements MustVerifyEmail
      * Generate a random token for a user's personal invite link.
      */
     public static function generateInviteToken(): string
+    {
+        return Str::random(32);
+    }
+
+    /**
+     * Generate a random token for a user's personal calendar export feed.
+     */
+    public static function generateCalendarFeedToken(): string
     {
         return Str::random(32);
     }

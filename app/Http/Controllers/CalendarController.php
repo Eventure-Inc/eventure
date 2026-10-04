@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,9 +19,14 @@ class CalendarController extends Controller
      * Show the calendar page. Events are fetched client-side as the visible
      * range changes, so no event data is passed as a prop here.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('Calendar');
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('Calendar', [
+            'feedUrl' => URL::to('/calendar/feed/'.$user->calendar_feed_token.'.ics'),
+        ]);
     }
 
     /**

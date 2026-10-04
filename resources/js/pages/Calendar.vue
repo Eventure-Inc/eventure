@@ -13,6 +13,8 @@ import { Head } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
 import type { CalendarOptions, EventSourceFuncInfo } from '@fullcalendar/vue3';
 
+const props = defineProps<{ feedUrl: string }>();
+
 // FullCalendar mounts its grid via Preact, independently of Vue's own
 // vdom. Inertia SSRs every page in dev, and Preact can't render that
 // structure server-side, so hydrating straight into SSR output causes
@@ -20,6 +22,19 @@ import type { CalendarOptions, EventSourceFuncInfo } from '@fullcalendar/vue3';
 // the client has mounted sidesteps SSR for this component entirely.
 const mounted = ref(false);
 onMounted(() => (mounted.value = true));
+
+const exporting = ref(false);
+const copied = ref(false);
+
+async function copyFeedUrl() {
+    try {
+        await navigator.clipboard.writeText(props.feedUrl);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 2000);
+    } catch {
+        // Clipboard access can be denied; the link is still shown in the input.
+    }
+}
 
 const selectedEvent = ref<
     | (CalendarEvent['extendedProps'] & {
@@ -101,7 +116,16 @@ const calendarOptions: CalendarOptions = {
 
     <AppLayout>
         <div class="mx-auto max-w-5xl p-4">
-            <h1 class="mb-4 text-xl font-semibold text-white">Calendar</h1>
+            <div class="mb-4 flex items-center justify-between">
+                <h1 class="text-xl font-semibold text-white">Calendar</h1>
+                <button
+                    type="button"
+                    class="rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500"
+                    @click="exporting = true"
+                >
+                    Calendar Export
+                </button>
+            </div>
 
             <div
                 class="eventure-calendar rounded-xl border border-neutral-800 bg-neutral-900 p-4"
@@ -146,6 +170,185 @@ const calendarOptions: CalendarOptions = {
                             type="button"
                             class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
                             @click="closeDetails"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div
+                v-if="exporting"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="exporting = false"
+            >
+                <div
+                    class="w-full max-w-lg rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-2 text-base font-medium text-white">
+                        Calendar export
+                    </h2>
+                    <p class="mb-4 text-sm text-neutral-400">
+                        Subscribe to this link from another calendar app to see
+                        your Eventure schedule there too. It updates
+                        automatically as your RSVPs change, though most apps
+                        only check for updates every 12&ndash;24 hours.
+                    </p>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="truncate text-sm text-neutral-300">{{
+                            feedUrl
+                        }}</span>
+                        <button
+                            type="button"
+                            class="shrink-0 text-sm font-medium text-blue-400 hover:text-blue-300"
+                            @click="copyFeedUrl"
+                        >
+                            {{ copied ? 'Copied!' : 'Copy link' }}
+                        </button>
+                    </div>
+
+                    <div
+                        class="mt-4 space-y-2 border-t border-neutral-800 pt-4"
+                    >
+                        <details
+                            class="group rounded-md border border-neutral-800 px-3 py-2"
+                        >
+                            <summary
+                                class="cursor-pointer text-sm font-medium text-neutral-200"
+                            >
+                                Setup instructions for Google Calendar
+                            </summary>
+                            <ol
+                                class="mt-2 list-decimal space-y-1 pl-5 text-sm text-neutral-400"
+                            >
+                                <li>
+                                    Open
+                                    <span class="text-neutral-300"
+                                        >calendar.google.com</span
+                                    >
+                                    in a browser (subscribing isn't supported
+                                    from the mobile app).
+                                </li>
+                                <li>
+                                    Next to "Other calendars," click the
+                                    <span class="text-neutral-300">+</span>.
+                                </li>
+                                <li>
+                                    Choose
+                                    <span class="text-neutral-300"
+                                        >From URL</span
+                                    >.
+                                </li>
+                                <li>Paste the link above.</li>
+                                <li>
+                                    Click
+                                    <span class="text-neutral-300"
+                                        >Add calendar</span
+                                    >.
+                                </li>
+                            </ol>
+                        </details>
+
+                        <details
+                            class="group rounded-md border border-neutral-800 px-3 py-2"
+                        >
+                            <summary
+                                class="cursor-pointer text-sm font-medium text-neutral-200"
+                            >
+                                Setup instructions for Microsoft 365 / Outlook
+                            </summary>
+                            <ol
+                                class="mt-2 list-decimal space-y-1 pl-5 text-sm text-neutral-400"
+                            >
+                                <li>
+                                    Sign in at outlook.com or Microsoft 365.
+                                </li>
+                                <li>
+                                    In Calendar view, click
+                                    <span class="text-neutral-300"
+                                        >Add calendar</span
+                                    >.
+                                </li>
+                                <li>
+                                    Choose
+                                    <span class="text-neutral-300"
+                                        >Subscribe from web</span
+                                    >.
+                                </li>
+                                <li>Paste the link above.</li>
+                                <li>Give it a name, then click Import.</li>
+                            </ol>
+                        </details>
+
+                        <details
+                            class="group rounded-md border border-neutral-800 px-3 py-2"
+                        >
+                            <summary
+                                class="cursor-pointer text-sm font-medium text-neutral-200"
+                            >
+                                Setup instructions for Apple Calendar
+                            </summary>
+                            <div
+                                class="mt-2 space-y-2 text-sm text-neutral-400"
+                            >
+                                <p class="text-neutral-300">On a Mac:</p>
+                                <ol class="list-decimal space-y-1 pl-5">
+                                    <li>
+                                        In Calendar, choose
+                                        <span class="text-neutral-300"
+                                            >File &rsaquo; New Calendar
+                                            Subscription</span
+                                        >.
+                                    </li>
+                                    <li>
+                                        Paste the link above and click
+                                        Subscribe.
+                                    </li>
+                                    <li>
+                                        Set the location to
+                                        <span class="text-neutral-300"
+                                            >iCloud</span
+                                        >
+                                        to also see it on your iPhone and iPad
+                                        automatically.
+                                    </li>
+                                </ol>
+                                <p class="text-neutral-300">
+                                    On iPhone or iPad:
+                                </p>
+                                <ol class="list-decimal space-y-1 pl-5">
+                                    <li>
+                                        Open
+                                        <span class="text-neutral-300"
+                                            >Settings &rsaquo; Apps &rsaquo;
+                                            Calendar &rsaquo; Calendar
+                                            Accounts</span
+                                        >.
+                                    </li>
+                                    <li>
+                                        Tap
+                                        <span class="text-neutral-300"
+                                            >Add Account &rsaquo; Other &rsaquo;
+                                            Add Subscribed Calendar</span
+                                        >.
+                                    </li>
+                                    <li>
+                                        Paste the link above into the Server
+                                        field and tap Next, then Save.
+                                    </li>
+                                </ol>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="mt-4 flex justify-end">
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                            @click="exporting = false"
                         >
                             Close
                         </button>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\EmailInviteController;
 use App\Http\Controllers\EventController;
@@ -82,3 +83,8 @@ Route::delete('/email-invites/{emailInvite}', [EmailInviteController::class, 'de
 // No auth middleware: guests use this link too, on their way to registration.
 Route::get('/i/{token}', [InviteLinkController::class, 'show'])
     ->name('invite.show');
+
+// No auth middleware: polled by third-party calendar apps on their own
+// schedule, identified by the token itself, not a logged-in session.
+Route::get('/calendar/feed/{token}.ics', [CalendarFeedController::class, 'show'])
+    ->name('calendar.feed');
