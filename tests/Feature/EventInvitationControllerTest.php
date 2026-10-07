@@ -3,7 +3,7 @@
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
-
+use App\Actions\Events\AcceptEventInvitation;
 test('guests are sent to the login page', function () {
     $event = Event::factory()->create();
 
@@ -218,4 +218,16 @@ test('a spot cannot be withdrawn from a cancelled event', function () {
     $this->actingAs($invitee)
         ->delete("/events/{$event->id}/invitation")
         ->assertForbidden();
+});
+
+test('accepting twice does not move you onto the waitlist', function () {
+    $event = Event::factory()->withCapacity(2)->create();
+    EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+    $invitee = User::factory()->create();
+    $invitation = EventInvitation::factory()->create(['event_id' => $event->id, 'user_id' => $invitee->id]);
+
+    app(AcceptEventInvitation::class)->accept($invitation);
+    app(AcceptEventInvitation::class)->accept($invitation);
+
+    expect($invitation->fresh()->status)->toBe(EventInvitation::STATUS_GOING);
 });

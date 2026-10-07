@@ -16,11 +16,15 @@ class AcceptEventInvitation
     public function accept(EventInvitation $invitation): void
     {
         DB::transaction(function () use ($invitation): void {
-            $event = $invitation->event;
+            $event = Event::whereKey($invitation->event_id)->lockForUpdate()->firstOrFail();
 
+            $invitation->refresh();
+
+            if ($invitation->status !== EventInvitation::STATUS_INVITED) {
+                return;
+            }
             $goingCount = $event->invitations()
                 ->where('status', EventInvitation::STATUS_GOING)
-                ->lockForUpdate()
                 ->count();
 
             $hasRoom = $event->capacity === null || $goingCount < $event->capacity;
@@ -40,7 +44,6 @@ class AcceptEventInvitation
     {
         return ($event->invitations()
             ->where('status', EventInvitation::STATUS_WAITLISTED)
-            ->lockForUpdate()
             ->max('position') ?? 0) + 1;
     }
 }

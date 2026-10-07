@@ -17,7 +17,13 @@ class CancelEventInvitation
     public function cancel(EventInvitation $invitation): void
     {
         DB::transaction(function () use ($invitation): void {
-            $event = $invitation->event;
+            $event = Event::whereKey($invitation->event_id)->lockForUpdate()->firstOrFail();
+
+            $invitation->refresh();
+
+            if (! in_array($invitation->status, [EventInvitation::STATUS_GOING, EventInvitation::STATUS_WAITLISTED], true)) {
+                return;
+            }
             $wasGoing = $invitation->isGoing();
             $vacatedPosition = $invitation->position;
 
@@ -44,7 +50,6 @@ class CancelEventInvitation
         $next = $event->invitations()
             ->where('status', EventInvitation::STATUS_WAITLISTED)
             ->orderBy('position')
-            ->lockForUpdate()
             ->first();
 
         if ($next === null) {
@@ -74,7 +79,6 @@ class CancelEventInvitation
         $event->invitations()
             ->where('status', EventInvitation::STATUS_WAITLISTED)
             ->where('position', '>', $vacatedPosition)
-            ->lockForUpdate()
             ->decrement('position');
     }
 }
