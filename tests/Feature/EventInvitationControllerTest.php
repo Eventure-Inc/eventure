@@ -1,9 +1,10 @@
 <?php
 
+use App\Actions\Events\AcceptEventInvitation;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
-use App\Actions\Events\AcceptEventInvitation;
+
 test('guests are sent to the login page', function () {
     $event = Event::factory()->create();
 

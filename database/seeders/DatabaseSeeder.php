@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Alhallak',
             'email' => 'omar@eventure.website',
             'email_verified_at' => now(),
-            'password' => Hash::make('abc123'),
+            'password' => Hash::make('bird.present.quiet.13'),
             'timezone' => 'America/Detroit',
             'is_admin' => true,
         ]);
@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Conner',
             'email' => 'drew@eventure.website',
             'email_verified_at' => now(),
-            'password' => Hash::make('abc123'),
+            'password' => Hash::make('bird.present.quiet.13'),
             'timezone' => 'America/Detroit',
             'is_admin' => true,
         ]);
@@ -42,7 +42,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Hunt',
             'email' => 'ethan@eventure.website',
             'email_verified_at' => now(),
-            'password' => Hash::make('abc123'),
+            'password' => Hash::make('bird.present.quiet.13'),
             'timezone' => 'America/Detroit',
             'is_admin' => true,
         ]);
@@ -52,7 +52,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Judd',
             'email' => 'tyler@eventure.website',
             'email_verified_at' => now(),
-            'password' => Hash::make('abc123'),
+            'password' => Hash::make('bird.present.quiet.13'),
             'timezone' => 'America/Detroit',
             'is_admin' => true,
         ]);
@@ -62,7 +62,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'LaBelle',
             'email' => 'grace@eventure.website',
             'email_verified_at' => now(),
-            'password' => Hash::make('abc123'),
+            'password' => Hash::make('bird.present.quiet.13'),
             'timezone' => 'America/Detroit',
             'is_admin' => true,
         ]);
@@ -72,7 +72,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Rogers',
             'email' => 'jason@eventure.website',
             'email_verified_at' => now(),
-            'password' => Hash::make('abc123'),
+            'password' => Hash::make('bird.present.quiet.13'),
             'timezone' => 'America/Detroit',
             'is_admin' => true,
         ]);
