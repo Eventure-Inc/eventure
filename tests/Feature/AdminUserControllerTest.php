@@ -135,6 +135,84 @@ test('an admin cannot remove their own admin access', function () {
     expect($admin->refresh()->is_admin)->toBeTrue();
 });
 
+test('guests cannot create a user', function () {
+    $this->post('/admin/users', [])->assertRedirect('/login');
+});
+
+test('a non-admin cannot create a user', function () {
+    $actor = User::factory()->create();
+
+    $this->actingAs($actor)->post('/admin/users', [])->assertForbidden();
+});
+
+test('an admin can create a user', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->from('/admin/users')
+        ->post('/admin/users', [
+            'first_name' => 'New',
+            'last_name' => 'Person',
+            'display_name' => null,
+            'email' => 'new.person@example.com',
+            'phone_number' => null,
+            'timezone' => 'America/Detroit',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'is_admin' => true,
+            'email_verified' => true,
+        ])
+        ->assertRedirect('/admin/users');
+
+    $created = User::where('email', 'new.person@example.com')->first();
+
+    expect($created)->not->toBeNull()
+        ->and($created->first_name)->toBe('New')
+        ->and($created->is_admin)->toBeTrue()
+        ->and($created->email_verified_at)->not->toBeNull();
+});
+
+test('creating a user with an email already in use is rejected', function () {
+    $admin = User::factory()->admin()->create();
+    $existing = User::factory()->create(['email' => 'taken@example.com']);
+
+    $this->actingAs($admin)
+        ->post('/admin/users', [
+            'first_name' => 'New',
+            'last_name' => 'Person',
+            'display_name' => null,
+            'email' => $existing->email,
+            'phone_number' => null,
+            'timezone' => 'America/Detroit',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'is_admin' => false,
+            'email_verified' => false,
+        ])
+        ->assertSessionHasErrors('email');
+});
+
+test('creating a user with mismatched password confirmation is rejected', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post('/admin/users', [
+            'first_name' => 'New',
+            'last_name' => 'Person',
+            'display_name' => null,
+            'email' => 'new.person@example.com',
+            'phone_number' => null,
+            'timezone' => 'America/Detroit',
+            'password' => 'password123',
+            'password_confirmation' => 'different',
+            'is_admin' => false,
+            'email_verified' => false,
+        ])
+        ->assertSessionHasErrors('password');
+
+    expect(User::where('email', 'new.person@example.com')->exists())->toBeFalse();
+});
+
 test('guests cannot delete a user', function () {
     $user = User::factory()->create();
 

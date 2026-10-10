@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Admin\CreateUser;
 use App\Actions\Admin\DeleteUser;
 use App\Actions\Admin\UpdateUser;
 use App\Models\User;
@@ -65,6 +66,27 @@ class AdminUserController extends Controller
                 'direction' => $direction,
             ],
         ]);
+    }
+
+    /**
+     * Create a new user account.
+     */
+    public function store(Request $request, CreateUser $action): RedirectResponse
+    {
+        $action->create($request->only([
+            'first_name',
+            'last_name',
+            'display_name',
+            'email',
+            'phone_number',
+            'timezone',
+            'password',
+            'password_confirmation',
+            'is_admin',
+            'email_verified',
+        ]));
+
+        return back()->with('status', 'User created.');
     }
 
     /**

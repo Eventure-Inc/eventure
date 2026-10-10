@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {
     destroy as adminUserDestroy,
     index as adminUsersIndex,
+    store as adminUserStore,
     update as adminUserUpdate,
 } from '@/routes/admin/users';
 import { start as impersonationStart } from '@/routes/impersonation';
@@ -99,44 +100,65 @@ function supportedTimezones(): string[] {
 
 const timezones = supportedTimezones();
 
+const userModalOpen = ref(false);
 const editingUser = ref<AdminUser | null>(null);
-const editForm = useForm({
+const userForm = useForm({
     first_name: '',
     last_name: '',
     display_name: '',
     email: '',
     phone_number: '',
     timezone: '',
+    password: '',
+    password_confirmation: '',
     is_admin: false,
     email_verified: false,
 });
 
+function openCreate() {
+    editingUser.value = null;
+    userForm.reset();
+    userForm.clearErrors();
+    userForm.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    userForm.email_verified = true;
+    userModalOpen.value = true;
+}
+
 function openEdit(user: AdminUser) {
     editingUser.value = user;
-    editForm.clearErrors();
-    editForm.first_name = user.firstName;
-    editForm.last_name = user.lastName;
-    editForm.display_name = user.displayName ?? '';
-    editForm.email = user.email;
-    editForm.phone_number = user.phoneNumber ?? '';
-    editForm.timezone = user.timezone;
-    editForm.is_admin = user.isAdmin;
-    editForm.email_verified = user.emailVerifiedAt !== null;
+    userForm.clearErrors();
+    userForm.first_name = user.firstName;
+    userForm.last_name = user.lastName;
+    userForm.display_name = user.displayName ?? '';
+    userForm.email = user.email;
+    userForm.phone_number = user.phoneNumber ?? '';
+    userForm.timezone = user.timezone;
+    userForm.password = '';
+    userForm.password_confirmation = '';
+    userForm.is_admin = user.isAdmin;
+    userForm.email_verified = user.emailVerifiedAt !== null;
+    userModalOpen.value = true;
 }
 
-function closeEdit() {
+function closeUserModal() {
+    userModalOpen.value = false;
     editingUser.value = null;
-    editForm.clearErrors();
+    userForm.clearErrors();
 }
 
-function saveEdit() {
-    if (!editingUser.value) {
+function saveUser() {
+    if (editingUser.value) {
+        userForm.patch(adminUserUpdate.url(editingUser.value.id), {
+            preserveScroll: true,
+            onSuccess: () => closeUserModal(),
+        });
+
         return;
     }
 
-    editForm.patch(adminUserUpdate.url(editingUser.value.id), {
+    userForm.post(adminUserStore.url(), {
         preserveScroll: true,
-        onSuccess: () => closeEdit(),
+        onSuccess: () => closeUserModal(),
     });
 }
 
@@ -220,7 +242,16 @@ const table = useTable({
 
     <AppLayout>
         <div class="mx-auto max-w-5xl p-4">
-            <h1 class="mb-4 text-xl font-semibold text-white">User accounts</h1>
+            <div class="mb-4 flex items-center justify-between">
+                <h1 class="text-xl font-semibold text-white">User accounts</h1>
+                <button
+                    type="button"
+                    class="rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500"
+                    @click="openCreate"
+                >
+                    + Create user
+                </button>
+            </div>
 
             <div class="mb-4">
                 <input
@@ -389,137 +420,137 @@ const table = useTable({
 
         <Teleport to="body">
             <div
-                v-if="editingUser"
+                v-if="userModalOpen"
                 class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="closeEdit"
+                @click.self="closeUserModal"
             >
                 <div
                     class="w-full max-w-lg rounded-xl border border-neutral-800 bg-neutral-900 p-6"
                 >
                     <h2 class="mb-4 text-base font-medium text-white">
-                        Edit user
+                        {{ editingUser ? 'Edit user' : 'Create user' }}
                     </h2>
 
                     <form
                         class="flex flex-col gap-4"
-                        @submit.prevent="saveEdit"
+                        @submit.prevent="saveUser"
                     >
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label
-                                    for="edit_first_name"
+                                    for="user_first_name"
                                     class="mb-1.5 block text-xs text-neutral-400"
                                     >First name</label
                                 >
                                 <input
-                                    id="edit_first_name"
-                                    v-model="editForm.first_name"
+                                    id="user_first_name"
+                                    v-model="userForm.first_name"
                                     type="text"
                                     required
                                     :class="inputClasses"
                                 />
                                 <p
-                                    v-if="editForm.errors.first_name"
+                                    v-if="userForm.errors.first_name"
                                     class="mt-1 text-xs text-red-400"
                                 >
-                                    {{ editForm.errors.first_name }}
+                                    {{ userForm.errors.first_name }}
                                 </p>
                             </div>
 
                             <div>
                                 <label
-                                    for="edit_last_name"
+                                    for="user_last_name"
                                     class="mb-1.5 block text-xs text-neutral-400"
                                     >Last name</label
                                 >
                                 <input
-                                    id="edit_last_name"
-                                    v-model="editForm.last_name"
+                                    id="user_last_name"
+                                    v-model="userForm.last_name"
                                     type="text"
                                     required
                                     :class="inputClasses"
                                 />
                                 <p
-                                    v-if="editForm.errors.last_name"
+                                    v-if="userForm.errors.last_name"
                                     class="mt-1 text-xs text-red-400"
                                 >
-                                    {{ editForm.errors.last_name }}
+                                    {{ userForm.errors.last_name }}
                                 </p>
                             </div>
                         </div>
 
                         <div>
                             <label
-                                for="edit_display_name"
+                                for="user_display_name"
                                 class="mb-1.5 block text-xs text-neutral-400"
                                 >Display name</label
                             >
                             <input
-                                id="edit_display_name"
-                                v-model="editForm.display_name"
+                                id="user_display_name"
+                                v-model="userForm.display_name"
                                 type="text"
                                 placeholder="Optional"
                                 :class="inputClasses"
                             />
                             <p
-                                v-if="editForm.errors.display_name"
+                                v-if="userForm.errors.display_name"
                                 class="mt-1 text-xs text-red-400"
                             >
-                                {{ editForm.errors.display_name }}
+                                {{ userForm.errors.display_name }}
                             </p>
                         </div>
 
                         <div>
                             <label
-                                for="edit_email"
+                                for="user_email"
                                 class="mb-1.5 block text-xs text-neutral-400"
                                 >Email</label
                             >
                             <input
-                                id="edit_email"
-                                v-model="editForm.email"
+                                id="user_email"
+                                v-model="userForm.email"
                                 type="email"
                                 required
                                 :class="inputClasses"
                             />
                             <p
-                                v-if="editForm.errors.email"
+                                v-if="userForm.errors.email"
                                 class="mt-1 text-xs text-red-400"
                             >
-                                {{ editForm.errors.email }}
+                                {{ userForm.errors.email }}
                             </p>
                         </div>
 
                         <div>
                             <label
-                                for="edit_phone_number"
+                                for="user_phone_number"
                                 class="mb-1.5 block text-xs text-neutral-400"
                                 >Phone number</label
                             >
                             <input
-                                id="edit_phone_number"
-                                v-model="editForm.phone_number"
+                                id="user_phone_number"
+                                v-model="userForm.phone_number"
                                 type="tel"
                                 placeholder="Optional"
                                 :class="inputClasses"
                             />
                             <p
-                                v-if="editForm.errors.phone_number"
+                                v-if="userForm.errors.phone_number"
                                 class="mt-1 text-xs text-red-400"
                             >
-                                {{ editForm.errors.phone_number }}
+                                {{ userForm.errors.phone_number }}
                             </p>
                         </div>
 
                         <div>
                             <label
-                                for="edit_timezone"
+                                for="user_timezone"
                                 class="mb-1.5 block text-xs text-neutral-400"
                                 >Timezone</label
                             >
                             <select
-                                id="edit_timezone"
-                                v-model="editForm.timezone"
+                                id="user_timezone"
+                                v-model="userForm.timezone"
                                 :class="inputClasses"
                             >
                                 <option
@@ -531,11 +562,49 @@ const table = useTable({
                                 </option>
                             </select>
                             <p
-                                v-if="editForm.errors.timezone"
+                                v-if="userForm.errors.timezone"
                                 class="mt-1 text-xs text-red-400"
                             >
-                                {{ editForm.errors.timezone }}
+                                {{ userForm.errors.timezone }}
                             </p>
+                        </div>
+
+                        <div v-if="!editingUser" class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label
+                                    for="user_password"
+                                    class="mb-1.5 block text-xs text-neutral-400"
+                                    >Password</label
+                                >
+                                <input
+                                    id="user_password"
+                                    v-model="userForm.password"
+                                    type="password"
+                                    required
+                                    :class="inputClasses"
+                                />
+                                <p
+                                    v-if="userForm.errors.password"
+                                    class="mt-1 text-xs text-red-400"
+                                >
+                                    {{ userForm.errors.password }}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label
+                                    for="user_password_confirmation"
+                                    class="mb-1.5 block text-xs text-neutral-400"
+                                    >Confirm password</label
+                                >
+                                <input
+                                    id="user_password_confirmation"
+                                    v-model="userForm.password_confirmation"
+                                    type="password"
+                                    required
+                                    :class="inputClasses"
+                                />
+                            </div>
                         </div>
 
                         <div
@@ -545,7 +614,7 @@ const table = useTable({
                                 class="flex items-center gap-2 text-sm text-neutral-300"
                             >
                                 <input
-                                    v-model="editForm.email_verified"
+                                    v-model="userForm.email_verified"
                                     type="checkbox"
                                     class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
                                 />
@@ -555,7 +624,7 @@ const table = useTable({
                                 class="flex items-center gap-2 text-sm text-neutral-300"
                             >
                                 <input
-                                    v-model="editForm.is_admin"
+                                    v-model="userForm.is_admin"
                                     type="checkbox"
                                     class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
                                 />
@@ -563,29 +632,31 @@ const table = useTable({
                             </label>
                         </div>
                         <p
-                            v-if="editForm.errors.is_admin"
+                            v-if="userForm.errors.is_admin"
                             class="text-xs text-red-400"
                         >
-                            {{ editForm.errors.is_admin }}
+                            {{ userForm.errors.is_admin }}
                         </p>
 
                         <div class="mt-2 flex justify-end gap-3">
                             <button
                                 type="button"
                                 class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                                @click="closeEdit"
+                                @click="closeUserModal"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
-                                :disabled="editForm.processing"
+                                :disabled="userForm.processing"
                                 class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
                             >
                                 {{
-                                    editForm.processing
+                                    userForm.processing
                                         ? 'Saving…'
-                                        : 'Save changes'
+                                        : editingUser
+                                          ? 'Save changes'
+                                          : 'Create user'
                                 }}
                             </button>
                         </div>
