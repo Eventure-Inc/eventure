@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { events as eventsRoute } from '@/routes/calendar';
+import { show as showEvent } from '@/routes/events';
 import type { CalendarEvent } from '@/types';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/vue3/daygrid';
@@ -9,7 +10,7 @@ import classicThemePlugin from '@fullcalendar/vue3/themes/classic';
 import '@fullcalendar/vue3/skeleton.css';
 import '@fullcalendar/vue3/themes/classic/theme.css';
 import '@fullcalendar/vue3/themes/classic/palette.css';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
 import type { CalendarOptions, EventSourceFuncInfo } from '@fullcalendar/vue3';
 
@@ -165,7 +166,7 @@ const calendarOptions: CalendarOptions = {
                         </template>
                     </p>
 
-                    <div class="mt-4 flex justify-end">
+                    <div class="mt-4 flex justify-end gap-3">
                         <button
                             type="button"
                             class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
@@ -173,6 +174,12 @@ const calendarOptions: CalendarOptions = {
                         >
                             Close
                         </button>
+                        <Link
+                            :href="showEvent(selectedEvent.eventId)"
+                            class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+                        >
+                            View event
+                        </Link>
                     </div>
                 </div>
             </div>

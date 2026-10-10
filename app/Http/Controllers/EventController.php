@@ -3,9 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Events\CreateEvent;
+use App\Models\Event;
+use App\Models\EventInvitation;
+use App\Models\Message;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class EventController extends Controller
 {
@@ -29,5 +36,73 @@ class EventController extends Controller
         ]));
 
         return back()->with('status', 'Event created and invitations sent.');
+    }
+
+    /**
+     * Show an event: its details, the viewer's own RSVP, a sample of who's
+     * going, and its chat history.
+     */
+    public function show(Request $request, Event $event): Response
+    {
+        Gate::authorize('view', $event);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $event->load(['host', 'invitations' => fn ($query) => $query->where('user_id', $user->id)]);
+        $event->loadCount(['invitations as going_count' => fn (Builder $query) => $query
+            ->where('status', EventInvitation::STATUS_GOING)]);
+
+        $invitation = $event->invitations->first();
+
+        $attendees = $event->invitations()
+            ->where('status', EventInvitation::STATUS_GOING)
+            ->with('user')
+            ->orderBy('responded_at')
+            ->limit(6)
+            ->get();
+
+        $messages = $event->messages()
+            ->with('user')
+            ->orderBy('created_at')
+            ->limit(100)
+            ->get();
+
+        return Inertia::render('events/Show', [
+            'event' => [
+                'id' => $event->id,
+                'name' => $event->name,
+                'description' => $event->description,
+                'location' => $event->location,
+                'startsAt' => $event->starts_at->setTimezone($user->timezone)->toIso8601String(),
+                'endsAt' => $event->ends_at->setTimezone($user->timezone)->toIso8601String(),
+                'capacity' => $event->capacity,
+                'goingCount' => $event->going_count,
+                'cancelledAt' => $event->cancelled_at?->toIso8601String(),
+                'isHost' => $event->host_id === $user->id,
+                'hostName' => "{$event->host->first_name} {$event->host->last_name}",
+                'canChat' => Gate::allows('chat', $event),
+            ],
+            'invitation' => $invitation ? [
+                'status' => $invitation->status,
+                'position' => $invitation->position,
+                'respondedAt' => $invitation->responded_at?->toIso8601String(),
+            ] : null,
+            'attendees' => $attendees->map(fn (EventInvitation $invitation) => [
+                'id' => $invitation->user->id,
+                'firstName' => $invitation->user->first_name,
+                'lastName' => $invitation->user->last_name,
+            ]),
+            'messages' => $messages->map(fn (Message $message) => [
+                'id' => $message->id,
+                'type' => $message->type,
+                'body' => $message->body,
+                'createdAt' => $message->created_at->setTimezone($user->timezone)->toIso8601String(),
+                'userId' => $message->user_id,
+                'userName' => $message->user === null
+                    ? null
+                    : "{$message->user->first_name} ".substr($message->user->last_name, 0, 1).'.',
+            ]),
+        ]);
     }
 }

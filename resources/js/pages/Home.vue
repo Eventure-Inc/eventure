@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import CreateEventModal from '@/components/CreateEventModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { show as showEvent } from '@/routes/events';
 import invitation from '@/routes/events/invitation';
-import { Form, Head, useForm } from '@inertiajs/vue3';
+import { Form, Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import type { EventCardData, HomePageProps } from '@/types';
 
@@ -97,7 +98,11 @@ function leaveEvent() {
                     >
                         <div class="flex items-start justify-between gap-3">
                             <h3 class="font-medium text-white">
-                                {{ event.name }}
+                                <Link
+                                    :href="showEvent(event.id)"
+                                    class="hover:underline"
+                                    >{{ event.name }}</Link
+                                >
                             </h3>
                             <span
                                 class="shrink-0 rounded-md px-2 py-0.5 text-xs"
@@ -152,7 +157,13 @@ function leaveEvent() {
                         :key="event.id"
                         class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
                     >
-                        <h3 class="font-medium text-white">{{ event.name }}</h3>
+                        <h3 class="font-medium text-white">
+                            <Link
+                                :href="showEvent(event.id)"
+                                class="hover:underline"
+                                >{{ event.name }}</Link
+                            >
+                        </h3>
                         <p class="mt-1 text-sm text-neutral-300">
                             {{ event.startsAt }}
                         </p>

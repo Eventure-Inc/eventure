@@ -24,6 +24,56 @@ export type EventCardData = {
     waitlistPosition: number | null;
 };
 
+export type EventDetail = {
+    id: number;
+    name: string;
+    description: string | null;
+    location: string;
+    startsAt: string;
+    endsAt: string;
+    capacity: number | null;
+    goingCount: number;
+    cancelledAt: string | null;
+    isHost: boolean;
+    hostName: string;
+    canChat: boolean;
+};
+
+export type EventInvitationStatus =
+    | 'invited'
+    | 'going'
+    | 'declined'
+    | 'waitlisted'
+    | 'cancelled';
+
+export type EventDetailInvitation = {
+    status: EventInvitationStatus;
+    position: number | null;
+    respondedAt: string | null;
+};
+
+export type EventAttendee = {
+    id: number;
+    firstName: string;
+    lastName: string;
+};
+
+export type EventMessage = {
+    id: number;
+    type: 'user' | 'system';
+    body: string;
+    createdAt: string;
+    userId: number | null;
+    userName: string | null;
+};
+
+export type EventShowPageProps = {
+    event: EventDetail;
+    invitation: EventDetailInvitation | null;
+    attendees: EventAttendee[];
+    messages: EventMessage[];
+};
+
 export type CalendarEventRole = 'hosting' | 'going' | 'waitlisted' | 'invited';
 
 export type CalendarEvent = {

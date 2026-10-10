@@ -10,6 +10,7 @@ use App\Http\Controllers\EventInvitationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InviteLinkController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +81,14 @@ Route::post('/connections/{connection}/decline', [ConnectionController::class, '
 Route::post('/events', [EventController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('events.store');
+
+Route::get('/events/{event}', [EventController::class, 'show'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.show');
+
+Route::post('/events/{event}/messages', [MessageController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.messages.store');
 
 Route::post('/events/{event}/invitation/accept', [EventInvitationController::class, 'accept'])
     ->middleware(['auth', 'verified'])

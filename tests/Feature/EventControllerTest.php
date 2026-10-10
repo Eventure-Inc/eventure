@@ -2,7 +2,10 @@
 
 use App\Models\Connection;
 use App\Models\Event;
+use App\Models\EventInvitation;
+use App\Models\Message;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests are sent to the login page', function () {
     $this->post('/events', [])->assertRedirect('/login');
@@ -47,4 +50,74 @@ test('invalid input is sent back with errors', function () {
         ->assertSessionHasErrors(['name', 'location', 'starts_at', 'ends_at']);
 
     expect(Event::count())->toBe(0);
+});
+
+test('guests are sent to the login page when viewing an event', function () {
+    $event = Event::factory()->create();
+
+    $this->get("/events/{$event->id}")->assertRedirect('/login');
+});
+
+test('a stranger cannot view an event', function () {
+    $event = Event::factory()->create();
+    $stranger = User::factory()->create();
+
+    $this->actingAs($stranger)->get("/events/{$event->id}")->assertForbidden();
+});
+
+test('the host can view their own event', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id, 'name' => 'Board game night']);
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('events/Show')
+            ->where('event.name', 'Board game night')
+            ->where('event.isHost', true)
+            ->where('event.canChat', true)
+            ->where('invitation', null));
+});
+
+test('an invitee can view the event, with their own invitation included', function () {
+    $invitation = EventInvitation::factory()->going()->create();
+
+    $this->actingAs($invitation->user)
+        ->get("/events/{$invitation->event_id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.isHost', false)
+            ->where('invitation.status', EventInvitation::STATUS_GOING));
+});
+
+test('a declined invitee can still view the event, but not chat', function () {
+    $invitation = EventInvitation::factory()->declined()->create();
+
+    $this->actingAs($invitation->user)
+        ->get("/events/{$invitation->event_id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canChat', false));
+});
+
+test('chat is read-only once the event has ended', function () {
+    $invitation = EventInvitation::factory()->going()->create();
+    $invitation->event->update(['starts_at' => now()->subDays(3), 'ends_at' => now()->subDays(3)->addHours(2)]);
+
+    $this->actingAs($invitation->user)
+        ->get("/events/{$invitation->event_id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canChat', false));
+});
+
+test('the event page includes its chat history', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+    Message::factory()->create(['event_id' => $event->id, 'user_id' => $host->id, 'body' => 'Bring snacks!']);
+    Message::factory()->system()->create(['event_id' => $event->id, 'body' => 'Grace is going.']);
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('messages', 2)
+            ->where('messages.0.body', 'Bring snacks!')
+            ->where('messages.1.type', Message::TYPE_SYSTEM));
 });
