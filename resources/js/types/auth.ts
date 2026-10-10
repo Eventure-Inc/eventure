@@ -15,4 +15,5 @@ export type User = {
 
 export type Auth = {
     user: User;
+    impersonator: User | null;
 };

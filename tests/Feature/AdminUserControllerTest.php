@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Event;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -132,6 +133,62 @@ test('an admin cannot remove their own admin access', function () {
         ->assertSessionHasErrors('is_admin');
 
     expect($admin->refresh()->is_admin)->toBeTrue();
+});
+
+test('guests cannot delete a user', function () {
+    $user = User::factory()->create();
+
+    $this->delete("/admin/users/{$user->id}")->assertRedirect('/login');
+});
+
+test('a non-admin cannot delete a user', function () {
+    $actor = User::factory()->create();
+    $target = User::factory()->create();
+
+    $this->actingAs($actor)->delete("/admin/users/{$target->id}")->assertForbidden();
+});
+
+test('an admin can delete a non-admin user', function () {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->from('/admin/users')
+        ->delete("/admin/users/{$target->id}")
+        ->assertRedirect('/admin/users');
+
+    expect(User::find($target->id))->toBeNull();
+});
+
+test('an admin cannot delete another admin', function () {
+    $admin = User::factory()->admin()->create();
+    $otherAdmin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->delete("/admin/users/{$otherAdmin->id}")
+        ->assertForbidden();
+
+    expect(User::find($otherAdmin->id))->not->toBeNull();
+});
+
+test('an admin cannot delete themselves', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->delete("/admin/users/{$admin->id}")
+        ->assertForbidden();
+
+    expect(User::find($admin->id))->not->toBeNull();
+});
+
+test('deleting a user also deletes the events they host', function () {
+    $admin = User::factory()->admin()->create();
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+
+    $this->actingAs($admin)->delete("/admin/users/{$host->id}");
+
+    expect(Event::find($event->id))->toBeNull();
 });
 
 test('updating to an email already in use is rejected', function () {

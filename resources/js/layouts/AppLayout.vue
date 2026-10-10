@@ -3,6 +3,7 @@ import { initials } from '@/lib/utils';
 import { home, logout } from '@/routes';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as calendarIndex } from '@/routes/calendar';
+import { stop as stopImpersonating } from '@/routes/impersonation';
 import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -10,6 +11,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const impersonator = computed(() => page.props.auth.impersonator);
 const fullName = computed(
     () => `${user.value.first_name} ${user.value.last_name}`,
 );
@@ -43,6 +45,34 @@ const comingSoonItems = ['Events'];
 
 <template>
     <div class="min-h-screen bg-neutral-950">
+        <div
+            v-if="impersonator"
+            class="flex justify-center px-4 py-[3px]"
+            style="
+                background-image: repeating-linear-gradient(
+                    135deg,
+                    #facc15 0 20px,
+                    #000 20px 40px
+                );
+            "
+        >
+            <div
+                class="flex items-center gap-3 rounded-md bg-neutral-950/90 px-4 py-1.5 text-sm font-medium text-white"
+            >
+                <span
+                    >Impersonating <strong>{{ fullName }}</strong></span
+                >
+                <Link
+                    :href="stopImpersonating()"
+                    method="delete"
+                    as="button"
+                    class="rounded bg-yellow-400 px-2.5 py-1 text-xs font-semibold text-black hover:bg-yellow-300"
+                >
+                    Stop impersonating
+                </Link>
+            </div>
+        </div>
+
         <div
             class="flex justify-center border-b border-neutral-800 bg-neutral-900 px-4 py-3.5"
         >

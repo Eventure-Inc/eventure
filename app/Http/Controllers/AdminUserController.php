@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Admin\DeleteUser;
 use App\Actions\Admin\UpdateUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -85,5 +87,17 @@ class AdminUserController extends Controller
         ]));
 
         return back()->with('status', 'User updated.');
+    }
+
+    /**
+     * Delete a user's account.
+     */
+    public function destroy(User $user, DeleteUser $action): RedirectResponse
+    {
+        Gate::authorize('delete', $user);
+
+        $action->delete($user);
+
+        return back()->with('status', 'User deleted.');
     }
 }

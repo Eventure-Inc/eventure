@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import {
+    destroy as adminUserDestroy,
     index as adminUsersIndex,
     update as adminUserUpdate,
 } from '@/routes/admin/users';
+import { start as impersonationStart } from '@/routes/impersonation';
 import type { AdminUser, AdminUsersPageProps } from '@/types';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     FlexRender,
     createColumnHelper,
@@ -19,9 +21,40 @@ import type {
     SortingState,
     Updater,
 } from '@tanstack/vue-table';
-import { computed, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 
 const props = defineProps<AdminUsersPageProps>();
+
+const page = usePage();
+const currentUserId = computed(() => page.props.auth.user.id);
+
+function isSelfOrAdmin(user: AdminUser): boolean {
+    return user.isAdmin || user.id === currentUserId.value;
+}
+
+const confirmingImpersonate = ref<AdminUser | null>(null);
+
+function impersonate() {
+    if (!confirmingImpersonate.value) {
+        return;
+    }
+
+    router.post(impersonationStart.url(confirmingImpersonate.value.id));
+}
+
+const confirmingDelete = ref<AdminUser | null>(null);
+const deleteForm = useForm({});
+
+function deleteUser() {
+    if (!confirmingDelete.value) {
+        return;
+    }
+
+    deleteForm.delete(adminUserDestroy.url(confirmingDelete.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (confirmingDelete.value = null),
+    });
+}
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
@@ -135,25 +168,20 @@ const columns = helper.columns([
         header: 'Email',
     }),
     helper.display({
-        id: 'phoneNumber',
-        header: 'Phone',
-        cell: (ctx) => ctx.row.original.phoneNumber ?? '—',
-    }),
-    helper.display({
-        id: 'timezone',
-        header: 'Timezone',
-        cell: (ctx) => ctx.row.original.timezone,
-    }),
-    helper.display({
         id: 'verified',
         header: 'Verified',
         cell: (ctx) =>
-            ctx.row.original.emailVerifiedAt ? 'Verified' : 'Unverified',
+            ctx.row.original.emailVerifiedAt
+                ? h('i', { class: 'ti ti-check', title: 'Verified' })
+                : null,
     }),
     helper.accessor('isAdmin', {
         id: 'isAdmin',
         header: 'Admin',
-        cell: (ctx) => (ctx.row.original.isAdmin ? 'Admin' : ''),
+        cell: (ctx) =>
+            ctx.row.original.isAdmin
+                ? h('i', { class: 'ti ti-user', title: 'Admin' })
+                : null,
     }),
     helper.accessor('createdAt', {
         id: 'createdAt',
@@ -221,6 +249,9 @@ const table = useTable({
                                 :class="{
                                     'cursor-pointer select-none hover:text-neutral-200':
                                         header.column.getCanSort(),
+                                    'text-center':
+                                        header.column.id === 'verified' ||
+                                        header.column.id === 'isAdmin',
                                 }"
                                 @click="
                                     header.column.getToggleSortingHandler()?.(
@@ -245,6 +276,9 @@ const table = useTable({
                                     >&darr;</span
                                 >
                             </th>
+                            <th class="px-4 py-2.5">
+                                <span class="sr-only">Actions</span>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -253,7 +287,7 @@ const table = useTable({
                             class="border-b border-neutral-800 last:border-0"
                         >
                             <td
-                                :colspan="columns.length"
+                                :colspan="columns.length + 1"
                                 class="px-4 py-6 text-center text-neutral-500"
                             >
                                 No users match your search.
@@ -269,8 +303,54 @@ const table = useTable({
                                 v-for="cell in row.getAllCells()"
                                 :key="cell.id"
                                 class="px-4 py-2.5 text-neutral-300"
+                                :class="{
+                                    'text-center':
+                                        cell.column.id === 'verified' ||
+                                        cell.column.id === 'isAdmin',
+                                }"
                             >
                                 <FlexRender :cell="cell" />
+                            </td>
+                            <td
+                                class="px-4 py-2.5 text-right whitespace-nowrap"
+                            >
+                                <template v-if="!isSelfOrAdmin(row.original)">
+                                    <button
+                                        type="button"
+                                        class="text-neutral-400 hover:text-neutral-200"
+                                        title="Impersonate"
+                                        :aria-label="`Impersonate ${row.original.firstName} ${row.original.lastName}`"
+                                        @click.stop="
+                                            confirmingImpersonate = row.original
+                                        "
+                                    >
+                                        <svg
+                                            class="h-4.5 w-4.5"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <path d="M17 3l4 4-4 4" />
+                                            <path d="M3 7h18" />
+                                            <path d="M7 21l-4-4 4-4" />
+                                            <path d="M21 17H3" />
+                                        </svg>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="ml-3 text-neutral-400 hover:text-red-800"
+                                        title="Delete user"
+                                        :aria-label="`Delete ${row.original.firstName} ${row.original.lastName}`"
+                                        @click.stop="
+                                            confirmingDelete = row.original
+                                        "
+                                    >
+                                        <i class="ti ti-trash text-base" />
+                                    </button>
+                                </template>
                             </td>
                         </tr>
                     </tbody>
@@ -510,6 +590,92 @@ const table = useTable({
                             </button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div
+                v-if="confirmingImpersonate"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="confirmingImpersonate = null"
+            >
+                <div
+                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-2 text-base font-medium text-white">
+                        Impersonate user
+                    </h2>
+                    <p class="mb-4 text-sm text-neutral-400">
+                        Impersonate
+                        {{ confirmingImpersonate?.firstName }}
+                        {{ confirmingImpersonate?.lastName }}? You'll see
+                        Eventure exactly as they do, until you stop
+                        impersonating.
+                    </p>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                            @click="confirmingImpersonate = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+                            @click="impersonate"
+                        >
+                            Impersonate
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div
+                v-if="confirmingDelete"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="confirmingDelete = null"
+            >
+                <div
+                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-2 text-base font-medium text-white">
+                        Delete user
+                    </h2>
+                    <p class="mb-4 text-sm text-neutral-400">
+                        Delete
+                        {{ confirmingDelete?.firstName }}
+                        {{ confirmingDelete?.lastName }}? This permanently
+                        removes their account. Any events they host are deleted
+                        too, along with those events' invitations and chat, for
+                        everyone invited.
+                    </p>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                            @click="confirmingDelete = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="deleteForm.processing"
+                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
+                            @click="deleteUser"
+                        >
+                            {{
+                                deleteForm.processing
+                                    ? 'Deleting…'
+                                    : 'Delete user'
+                            }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </Teleport>

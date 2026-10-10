@@ -8,6 +8,7 @@ use App\Http\Controllers\EmailInviteController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventInvitationController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InviteLinkController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\ProfileController;
@@ -40,6 +41,21 @@ Route::get('/admin/users', [AdminUserController::class, 'index'])
 Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])
     ->middleware(['auth', 'verified', 'admin'])
     ->name('admin.users.update');
+
+Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('admin.users.destroy');
+
+Route::post('/admin/users/{user}/impersonate', [ImpersonationController::class, 'store'])
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('impersonation.start');
+
+// Not 'admin'-gated: during impersonation, the authenticated user IS the
+// (non-admin) target, so an admin-only route would 403 the very action
+// meant to undo that.
+Route::delete('/impersonation', [ImpersonationController::class, 'destroy'])
+    ->middleware(['auth', 'verified'])
+    ->name('impersonation.stop');
 
 Route::get('/people', [PeopleController::class, 'index'])
     ->middleware(['auth', 'verified'])
