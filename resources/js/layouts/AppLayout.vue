@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { initials } from '@/lib/utils';
 import { home, logout } from '@/routes';
+import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as calendarIndex } from '@/routes/calendar';
 import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
@@ -23,6 +24,7 @@ const inactiveTabClasses = 'text-neutral-500 hover:text-neutral-300';
 const isHomeActive = computed(() => page.component === 'Home');
 const isPeopleActive = computed(() => page.component === 'People');
 const isCalendarActive = computed(() => page.component === 'Calendar');
+const isAdminActive = computed(() => page.component.startsWith('admin/'));
 
 const menuOpen = ref(false);
 const menuRef = ref<HTMLElement | null>(null);
@@ -86,6 +88,14 @@ const comingSoonItems = ['Events'];
                         isCalendarActive ? activeTabClasses : inactiveTabClasses
                     "
                     >Calendar</Link
+                >
+                <Link
+                    v-if="user.is_admin"
+                    :href="adminUsersIndex()"
+                    :class="
+                        isAdminActive ? activeTabClasses : inactiveTabClasses
+                    "
+                    >Admin</Link
                 >
                 <span
                     v-for="item in comingSoonItems"

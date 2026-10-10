@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\ConnectionController;
@@ -31,6 +32,10 @@ Route::get('/calendar', [CalendarController::class, 'index'])
 Route::get('/calendar/events', [CalendarController::class, 'events'])
     ->middleware(['auth', 'verified'])
     ->name('calendar.events');
+
+Route::get('/admin/users', [AdminUserController::class, 'index'])
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('admin.users.index');
 
 Route::get('/people', [PeopleController::class, 'index'])
     ->middleware(['auth', 'verified'])
