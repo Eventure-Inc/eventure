@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
-import { index as adminUsersIndex } from '@/routes/admin/users';
+import {
+    index as adminUsersIndex,
+    update as adminUserUpdate,
+} from '@/routes/admin/users';
 import type { AdminUser, AdminUsersPageProps } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import {
     FlexRender,
     createColumnHelper,
@@ -51,6 +54,57 @@ function fetchPage(overrides: Record<string, unknown> = {}) {
 function onSearchInput() {
     clearTimeout(searchDebounce);
     searchDebounce = setTimeout(() => fetchPage({ page: 1 }), 300);
+}
+
+function supportedTimezones(): string[] {
+    try {
+        return Intl.supportedValuesOf('timeZone');
+    } catch {
+        return [];
+    }
+}
+
+const timezones = supportedTimezones();
+
+const editingUser = ref<AdminUser | null>(null);
+const editForm = useForm({
+    first_name: '',
+    last_name: '',
+    display_name: '',
+    email: '',
+    phone_number: '',
+    timezone: '',
+    is_admin: false,
+    email_verified: false,
+});
+
+function openEdit(user: AdminUser) {
+    editingUser.value = user;
+    editForm.clearErrors();
+    editForm.first_name = user.firstName;
+    editForm.last_name = user.lastName;
+    editForm.display_name = user.displayName ?? '';
+    editForm.email = user.email;
+    editForm.phone_number = user.phoneNumber ?? '';
+    editForm.timezone = user.timezone;
+    editForm.is_admin = user.isAdmin;
+    editForm.email_verified = user.emailVerifiedAt !== null;
+}
+
+function closeEdit() {
+    editingUser.value = null;
+    editForm.clearErrors();
+}
+
+function saveEdit() {
+    if (!editingUser.value) {
+        return;
+    }
+
+    editForm.patch(adminUserUpdate.url(editingUser.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeEdit(),
+    });
 }
 
 const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
@@ -208,7 +262,8 @@ const table = useTable({
                         <tr
                             v-for="row in table.getRowModel().rows"
                             :key="row.id"
-                            class="border-b border-neutral-800 last:border-0 hover:bg-neutral-800/40"
+                            class="cursor-pointer border-b border-neutral-800 last:border-0 hover:bg-neutral-800/40"
+                            @click="openEdit(row.original)"
                         >
                             <td
                                 v-for="cell in row.getAllCells()"
@@ -251,5 +306,212 @@ const table = useTable({
                 </div>
             </div>
         </div>
+
+        <Teleport to="body">
+            <div
+                v-if="editingUser"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="closeEdit"
+            >
+                <div
+                    class="w-full max-w-lg rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-4 text-base font-medium text-white">
+                        Edit user
+                    </h2>
+
+                    <form
+                        class="flex flex-col gap-4"
+                        @submit.prevent="saveEdit"
+                    >
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label
+                                    for="edit_first_name"
+                                    class="mb-1.5 block text-xs text-neutral-400"
+                                    >First name</label
+                                >
+                                <input
+                                    id="edit_first_name"
+                                    v-model="editForm.first_name"
+                                    type="text"
+                                    required
+                                    :class="inputClasses"
+                                />
+                                <p
+                                    v-if="editForm.errors.first_name"
+                                    class="mt-1 text-xs text-red-400"
+                                >
+                                    {{ editForm.errors.first_name }}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label
+                                    for="edit_last_name"
+                                    class="mb-1.5 block text-xs text-neutral-400"
+                                    >Last name</label
+                                >
+                                <input
+                                    id="edit_last_name"
+                                    v-model="editForm.last_name"
+                                    type="text"
+                                    required
+                                    :class="inputClasses"
+                                />
+                                <p
+                                    v-if="editForm.errors.last_name"
+                                    class="mt-1 text-xs text-red-400"
+                                >
+                                    {{ editForm.errors.last_name }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label
+                                for="edit_display_name"
+                                class="mb-1.5 block text-xs text-neutral-400"
+                                >Display name</label
+                            >
+                            <input
+                                id="edit_display_name"
+                                v-model="editForm.display_name"
+                                type="text"
+                                placeholder="Optional"
+                                :class="inputClasses"
+                            />
+                            <p
+                                v-if="editForm.errors.display_name"
+                                class="mt-1 text-xs text-red-400"
+                            >
+                                {{ editForm.errors.display_name }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label
+                                for="edit_email"
+                                class="mb-1.5 block text-xs text-neutral-400"
+                                >Email</label
+                            >
+                            <input
+                                id="edit_email"
+                                v-model="editForm.email"
+                                type="email"
+                                required
+                                :class="inputClasses"
+                            />
+                            <p
+                                v-if="editForm.errors.email"
+                                class="mt-1 text-xs text-red-400"
+                            >
+                                {{ editForm.errors.email }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label
+                                for="edit_phone_number"
+                                class="mb-1.5 block text-xs text-neutral-400"
+                                >Phone number</label
+                            >
+                            <input
+                                id="edit_phone_number"
+                                v-model="editForm.phone_number"
+                                type="tel"
+                                placeholder="Optional"
+                                :class="inputClasses"
+                            />
+                            <p
+                                v-if="editForm.errors.phone_number"
+                                class="mt-1 text-xs text-red-400"
+                            >
+                                {{ editForm.errors.phone_number }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label
+                                for="edit_timezone"
+                                class="mb-1.5 block text-xs text-neutral-400"
+                                >Timezone</label
+                            >
+                            <select
+                                id="edit_timezone"
+                                v-model="editForm.timezone"
+                                :class="inputClasses"
+                            >
+                                <option
+                                    v-for="tz in timezones"
+                                    :key="tz"
+                                    :value="tz"
+                                >
+                                    {{ tz }}
+                                </option>
+                            </select>
+                            <p
+                                v-if="editForm.errors.timezone"
+                                class="mt-1 text-xs text-red-400"
+                            >
+                                {{ editForm.errors.timezone }}
+                            </p>
+                        </div>
+
+                        <div
+                            class="flex gap-6 border-t border-neutral-800 pt-4"
+                        >
+                            <label
+                                class="flex items-center gap-2 text-sm text-neutral-300"
+                            >
+                                <input
+                                    v-model="editForm.email_verified"
+                                    type="checkbox"
+                                    class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
+                                />
+                                Verified
+                            </label>
+                            <label
+                                class="flex items-center gap-2 text-sm text-neutral-300"
+                            >
+                                <input
+                                    v-model="editForm.is_admin"
+                                    type="checkbox"
+                                    class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
+                                />
+                                Admin
+                            </label>
+                        </div>
+                        <p
+                            v-if="editForm.errors.is_admin"
+                            class="text-xs text-red-400"
+                        >
+                            {{ editForm.errors.is_admin }}
+                        </p>
+
+                        <div class="mt-2 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                                @click="closeEdit"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="editForm.processing"
+                                class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                            >
+                                {{
+                                    editForm.processing
+                                        ? 'Saving…'
+                                        : 'Save changes'
+                                }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
     </AppLayout>
 </template>

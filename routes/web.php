@@ -37,6 +37,10 @@ Route::get('/admin/users', [AdminUserController::class, 'index'])
     ->middleware(['auth', 'verified', 'admin'])
     ->name('admin.users.index');
 
+Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('admin.users.update');
+
 Route::get('/people', [PeopleController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('people.index');

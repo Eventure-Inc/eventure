@@ -57,3 +57,98 @@ test('an unknown sort column falls back to first_name instead of erroring', func
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('filters.sort', 'first_name'));
 });
+
+test('guests cannot update a user', function () {
+    $user = User::factory()->create();
+
+    $this->patch("/admin/users/{$user->id}", [])->assertRedirect('/login');
+});
+
+test('a non-admin cannot update a user', function () {
+    $actor = User::factory()->create();
+    $target = User::factory()->create();
+
+    $this->actingAs($actor)->patch("/admin/users/{$target->id}", [])->assertForbidden();
+});
+
+test('an admin can update another user\'s details', function () {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->create(['first_name' => 'Old', 'email_verified_at' => null]);
+
+    $this->actingAs($admin)
+        ->from('/admin/users')
+        ->patch("/admin/users/{$target->id}", [
+            'first_name' => 'New',
+            'last_name' => $target->last_name,
+            'display_name' => null,
+            'email' => $target->email,
+            'phone_number' => null,
+            'timezone' => 'America/Detroit',
+            'is_admin' => true,
+            'email_verified' => true,
+        ])
+        ->assertRedirect('/admin/users');
+
+    $target->refresh();
+
+    expect($target->first_name)->toBe('New')
+        ->and($target->is_admin)->toBeTrue()
+        ->and($target->email_verified_at)->not->toBeNull();
+});
+
+test('turning off email_verified clears email_verified_at', function () {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->create(['email_verified_at' => now()]);
+
+    $this->actingAs($admin)->patch("/admin/users/{$target->id}", [
+        'first_name' => $target->first_name,
+        'last_name' => $target->last_name,
+        'display_name' => null,
+        'email' => $target->email,
+        'phone_number' => null,
+        'timezone' => $target->timezone,
+        'is_admin' => false,
+        'email_verified' => false,
+    ]);
+
+    expect($target->refresh()->email_verified_at)->toBeNull();
+});
+
+test('an admin cannot remove their own admin access', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->from('/admin/users')
+        ->patch("/admin/users/{$admin->id}", [
+            'first_name' => $admin->first_name,
+            'last_name' => $admin->last_name,
+            'display_name' => null,
+            'email' => $admin->email,
+            'phone_number' => null,
+            'timezone' => $admin->timezone,
+            'is_admin' => false,
+            'email_verified' => true,
+        ])
+        ->assertSessionHasErrors('is_admin');
+
+    expect($admin->refresh()->is_admin)->toBeTrue();
+});
+
+test('updating to an email already in use is rejected', function () {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->create();
+    $other = User::factory()->create(['email' => 'taken@example.com']);
+
+    $this->actingAs($admin)
+        ->patch("/admin/users/{$target->id}", [
+            'first_name' => $target->first_name,
+            'last_name' => $target->last_name,
+            'display_name' => null,
+            'email' => $other->email,
+            'phone_number' => null,
+            'timezone' => $target->timezone,
+            'is_admin' => false,
+            'email_verified' => true,
+        ])
+        ->assertSessionHasErrors('email');
+});

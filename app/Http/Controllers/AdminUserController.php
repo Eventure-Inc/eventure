@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Admin\UpdateUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,5 +63,27 @@ class AdminUserController extends Controller
                 'direction' => $direction,
             ],
         ]);
+    }
+
+    /**
+     * Update a user's account details.
+     */
+    public function update(Request $request, User $user, UpdateUser $action): RedirectResponse
+    {
+        /** @var User $actingAdmin */
+        $actingAdmin = $request->user();
+
+        $action->update($actingAdmin, $user, $request->only([
+            'first_name',
+            'last_name',
+            'display_name',
+            'email',
+            'phone_number',
+            'timezone',
+            'is_admin',
+            'email_verified',
+        ]));
+
+        return back()->with('status', 'User updated.');
     }
 }
