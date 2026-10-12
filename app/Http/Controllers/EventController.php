@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\CancelEvent;
 use App\Actions\Events\CreateEvent;
+use App\Actions\Events\UpdateEvent;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\Message;
@@ -36,6 +38,38 @@ class EventController extends Controller
         ]));
 
         return back()->with('status', 'Event created and invitations sent.');
+    }
+
+    /**
+     * Update an event's details.
+     */
+    public function update(Request $request, Event $event, UpdateEvent $action): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $action->update($event, $request->only([
+            'name',
+            'description',
+            'location',
+            'starts_at',
+            'ends_at',
+            'capacity',
+            'reminder_offset',
+        ]));
+
+        return back()->with('status', 'Event updated.');
+    }
+
+    /**
+     * Cancel an event.
+     */
+    public function cancel(Event $event, CancelEvent $action): RedirectResponse
+    {
+        Gate::authorize('cancel', $event);
+
+        $action->cancel($event);
+
+        return back()->with('status', 'Event cancelled.');
     }
 
     /**
@@ -77,6 +111,7 @@ class EventController extends Controller
                 'startsAt' => $event->starts_at->setTimezone($user->timezone)->toIso8601String(),
                 'endsAt' => $event->ends_at->setTimezone($user->timezone)->toIso8601String(),
                 'capacity' => $event->capacity,
+                'reminderOffset' => $event->reminder_offset,
                 'goingCount' => $event->going_count,
                 'cancelledAt' => $event->cancelled_at?->toIso8601String(),
                 'isHost' => $event->host_id === $user->id,

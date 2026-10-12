@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $going_count
  * @property int $reminder_offset
  * @property CarbonImmutable|null $reminder_sent_at
+ * @property CarbonImmutable|null $details_updated_at
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -46,6 +47,7 @@ class Event extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'details_updated_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }

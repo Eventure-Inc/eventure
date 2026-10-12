@@ -24,6 +24,7 @@ return new class extends Migration
             $table->unsignedInteger('capacity')->nullable();
             $table->unsignedInteger('reminder_offset');
             $table->timestamp('reminder_sent_at')->nullable();
+            $table->timestamp('details_updated_at')->nullable();
             $table->timestamp('cancelled_at')->nullable();
             $table->timestamps();
 

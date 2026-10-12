@@ -108,6 +108,31 @@ test('chat is read-only once the event has ended', function () {
             ->where('event.canChat', false));
 });
 
+test('chat is read-only once the event has been cancelled, even for the host', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->cancelled()->create(['host_id' => $host->id]);
+    $invitation = EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canChat', false));
+
+    $this->actingAs($invitation->user)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canChat', false));
+});
+
+test('posting to a cancelled event\'s chat is forbidden', function () {
+    $event = Event::factory()->cancelled()->create();
+    $invitation = EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+
+    $this->actingAs($invitation->user)
+        ->post("/events/{$event->id}/messages", ['body' => 'Hello?'])
+        ->assertForbidden();
+});
+
 test('the event page includes its chat history', function () {
     $host = User::factory()->create();
     $event = Event::factory()->create(['host_id' => $host->id]);

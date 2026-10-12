@@ -90,6 +90,14 @@ Route::get('/events/{event}', [EventController::class, 'show'])
     ->middleware(['auth', 'verified'])
     ->name('events.show');
 
+Route::patch('/events/{event}', [EventController::class, 'update'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.update');
+
+Route::delete('/events/{event}', [EventController::class, 'cancel'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.cancel');
+
 Route::post('/events/{event}/messages', [MessageController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('events.messages.store');

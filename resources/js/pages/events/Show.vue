@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import EditEventModal from '@/components/EditEventModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { initials } from '@/lib/utils';
 import { home } from '@/routes';
+import { cancel as cancelEvent } from '@/routes/events';
 import invitationRoutes from '@/routes/events/invitation';
 import { store as sendMessage } from '@/routes/events/messages';
 import type { EventShowPageProps } from '@/types';
@@ -48,6 +50,26 @@ const attendanceRatio = computed(() => {
 
     return Math.min(100, (props.event.goingCount / props.event.capacity) * 100);
 });
+
+const editing = ref(false);
+
+const cancellingEvent = ref(false);
+const cancelEventForm = useForm({});
+
+function confirmCancelEvent() {
+    cancellingEvent.value = true;
+}
+
+function abortCancelEvent() {
+    cancellingEvent.value = false;
+}
+
+function performCancelEvent() {
+    cancelEventForm.delete(cancelEvent.url(props.event.id), {
+        preserveScroll: true,
+        onSuccess: () => (cancellingEvent.value = false),
+    });
+}
 
 const leaving = ref(false);
 const leaveForm = useForm({});
@@ -123,6 +145,26 @@ function postMessage() {
                     >
                         This event was cancelled.
                     </p>
+
+                    <div
+                        v-if="event.isHost && !event.cancelledAt"
+                        class="mt-3 flex gap-2"
+                    >
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300 hover:bg-neutral-800"
+                            @click="editing = true"
+                        >
+                            Edit event
+                        </button>
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-red-400 hover:bg-neutral-800"
+                            @click="confirmCancelEvent"
+                        >
+                            Cancel event
+                        </button>
+                    </div>
 
                     <div
                         class="mt-4 rounded-xl border border-neutral-800 bg-neutral-900 p-4"
@@ -353,6 +395,55 @@ function postMessage() {
                 </div>
             </div>
         </div>
+
+        <EditEventModal
+            v-if="editing"
+            :event="event"
+            @close="editing = false"
+        />
+
+        <Teleport to="body">
+            <div
+                v-if="cancellingEvent"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="abortCancelEvent"
+            >
+                <div
+                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-2 text-base font-medium text-white">
+                        Cancel event
+                    </h2>
+                    <p class="mb-4 text-sm text-neutral-400">
+                        Cancel {{ event.name }}? Everyone invited, going, or
+                        waitlisted will be notified that it's off. This can't be
+                        undone.
+                    </p>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                            @click="abortCancelEvent"
+                        >
+                            Never mind
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="cancelEventForm.processing"
+                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
+                            @click="performCancelEvent"
+                        >
+                            {{
+                                cancelEventForm.processing
+                                    ? 'Cancelling…'
+                                    : 'Cancel event'
+                            }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
 
         <Teleport to="body">
             <div

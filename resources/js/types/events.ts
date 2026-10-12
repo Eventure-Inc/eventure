@@ -32,6 +32,7 @@ export type EventDetail = {
     startsAt: string;
     endsAt: string;
     capacity: number | null;
+    reminderOffset: number;
     goingCount: number;
     cancelledAt: string | null;
     isHost: boolean;
