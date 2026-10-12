@@ -5,6 +5,8 @@ use App\Models\Connection;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
+use App\Notifications\EventInvitationNotification;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -33,6 +35,31 @@ test('a host can create an event and invite their connections', function () {
     expect($event->host->is($host))->toBeTrue()
         ->and($event->invitees->first()->is($friend))->toBeTrue()
         ->and($event->invitations->first()->status)->toBe(EventInvitation::STATUS_INVITED);
+});
+
+test('inviting connections notifies each of them', function () {
+    Notification::fake();
+
+    $host = User::factory()->create();
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $first->id]);
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $second->id]);
+
+    app(CreateEvent::class)->create($host, eventInput(['invitee_ids' => [$first->id, $second->id]]));
+
+    Notification::assertSentTo($first, EventInvitationNotification::class);
+    Notification::assertSentTo($second, EventInvitationNotification::class);
+});
+
+test('creating an event with no invitees sends no notifications', function () {
+    Notification::fake();
+
+    $host = User::factory()->create();
+
+    app(CreateEvent::class)->create($host, eventInput());
+
+    Notification::assertNothingSent();
 });
 
 test('a host cannot invite someone they are not connected to', function () {

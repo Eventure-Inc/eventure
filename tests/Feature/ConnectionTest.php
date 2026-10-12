@@ -11,6 +11,7 @@ use App\Actions\Connections\SendConnectionRequestByEmail;
 use App\Models\Connection;
 use App\Models\EmailInvite;
 use App\Models\User;
+use App\Notifications\ConnectionRequestNotification;
 use App\Notifications\EmailInviteNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -90,6 +91,18 @@ test('requesting a connection that does not exist yet creates a pending one', fu
         ->and($connection->involvesUser($b->id))->toBeTrue();
 });
 
+test('a new connection request notifies the recipient', function () {
+    Notification::fake();
+
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+
+    app(RequestConnection::class)->request($a, $b);
+
+    Notification::assertSentTo($b, ConnectionRequestNotification::class);
+    Notification::assertNotSentTo($a, ConnectionRequestNotification::class);
+});
+
 test('requesting again in the same direction is idempotent', function () {
     $a = User::factory()->create();
     $b = User::factory()->create();
@@ -100,7 +113,21 @@ test('requesting again in the same direction is idempotent', function () {
     expect(Connection::query()->involving($a)->count())->toBe(1);
 });
 
-test('a request from the other party is treated as an acceptance', function () {
+test('requesting again in the same direction does not notify twice', function () {
+    Notification::fake();
+
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+
+    app(RequestConnection::class)->request($a, $b);
+    app(RequestConnection::class)->request($a, $b);
+
+    Notification::assertSentToTimes($b, ConnectionRequestNotification::class, 1);
+});
+
+test('a request from the other party is treated as an acceptance, and does not notify', function () {
+    Notification::fake();
+
     $a = User::factory()->create();
     $b = User::factory()->create();
 
@@ -109,9 +136,14 @@ test('a request from the other party is treated as an acceptance', function () {
 
     expect($connection->isAccepted())->toBeTrue()
         ->and(Connection::query()->involving($a)->count())->toBe(1);
+
+    Notification::assertSentToTimes($b, ConnectionRequestNotification::class, 1);
+    Notification::assertNotSentTo($a, ConnectionRequestNotification::class);
 });
 
-test('requesting an already-accepted connection is a no-op', function () {
+test('requesting an already-accepted connection is a no-op, and does not notify', function () {
+    Notification::fake();
+
     $a = User::factory()->create();
     $b = User::factory()->create();
 
@@ -121,6 +153,8 @@ test('requesting an already-accepted connection is a no-op', function () {
     app(RequestConnection::class)->request($a, $b);
 
     expect($connection->fresh()->responded_at)->toEqual($respondedAt);
+
+    Notification::assertNothingSent();
 });
 
 test('sending a connection request by email requires a valid email', function () {
@@ -135,7 +169,9 @@ test('sending a connection request to yourself by email is rejected', function (
     app(SendConnectionRequestByEmail::class)->send($sender, ['email' => $sender->email]);
 })->throws(ValidationException::class);
 
-test('adding an existing user by email sends a connection request', function () {
+test('adding an existing user by email sends a connection request and notifies them', function () {
+    Notification::fake();
+
     $sender = User::factory()->create();
     $target = User::factory()->create();
 
@@ -144,6 +180,8 @@ test('adding an existing user by email sends a connection request', function () 
     expect($result)->toBeInstanceOf(Connection::class)
         ->and($result->requested_by)->toBe($sender->id)
         ->and($result->source)->toBe('email');
+
+    Notification::assertSentTo($target, ConnectionRequestNotification::class);
 });
 
 test('adding an unregistered email creates and sends an email invite', function () {

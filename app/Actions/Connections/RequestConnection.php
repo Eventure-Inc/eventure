@@ -4,6 +4,7 @@ namespace App\Actions\Connections;
 
 use App\Models\Connection;
 use App\Models\User;
+use App\Notifications\ConnectionRequestNotification;
 use Illuminate\Validation\ValidationException;
 
 class RequestConnection
@@ -38,12 +39,16 @@ class RequestConnection
             ->first();
 
         if ($connection === null) {
-            return Connection::create([
+            $connection = Connection::create([
                 'user_1_id' => $userOneId,
                 'user_2_id' => $userTwoId,
                 'requested_by' => $requestedBy->id,
                 'source' => $source,
             ]);
+
+            $target->notify(new ConnectionRequestNotification($requestedBy));
+
+            return $connection;
         }
 
         if ($connection->isAccepted() || $connection->requested_by === $requestedBy->id) {

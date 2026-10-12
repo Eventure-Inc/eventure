@@ -5,8 +5,10 @@ namespace App\Actions\Events;
 use App\Models\Connection;
 use App\Models\Event;
 use App\Models\User;
+use App\Notifications\EventInvitationNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -43,7 +45,7 @@ class CreateEvent
             ]);
         }
 
-        return DB::transaction(function () use ($host, $validated, $inviteeIds) {
+        $event = DB::transaction(function () use ($host, $validated, $inviteeIds) {
             $event = $host->hostedEvents()->create([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
@@ -60,6 +62,12 @@ class CreateEvent
 
             return $event;
         });
+
+        if ($inviteeIds !== []) {
+            Notification::send(User::whereIn('id', $inviteeIds)->get(), new EventInvitationNotification($event));
+        }
+
+        return $event;
     }
 
     /**
