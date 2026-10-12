@@ -4,6 +4,8 @@ use App\Actions\Events\AcceptEventInvitation;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
+use App\Notifications\WaitlistPromotedNotification;
+use Illuminate\Support\Facades\Notification;
 
 test('guests are sent to the login page', function () {
     $event = Event::factory()->create();
@@ -118,6 +120,8 @@ test('a user cannot withdraw someone else\'s invitation', function () {
 });
 
 test('withdrawing a confirmed spot promotes the next waitlisted invitee and closes the gap', function () {
+    Notification::fake();
+
     $event = Event::factory()->withCapacity(1)->create();
     $leaving = User::factory()->create();
     EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $leaving->id]);
@@ -143,6 +147,9 @@ test('withdrawing a confirmed spot promotes the next waitlisted invitee and clos
         ->and($firstInvitation->position)->toBeNull()
         ->and($secondInvitation->status)->toBe(EventInvitation::STATUS_WAITLISTED)
         ->and($secondInvitation->position)->toBe(1);
+
+    Notification::assertSentTo($first, WaitlistPromotedNotification::class);
+    Notification::assertNotSentTo($second, WaitlistPromotedNotification::class);
 });
 
 test('withdrawing a confirmed spot with no waitlist just cancels it', function () {
@@ -158,6 +165,8 @@ test('withdrawing a confirmed spot with no waitlist just cancels it', function (
 });
 
 test('withdrawing from the waitlist closes the gap without promoting anyone', function () {
+    Notification::fake();
+
     $event = Event::factory()->withCapacity(1)->create();
     EventInvitation::factory()->going()->create(['event_id' => $event->id]);
 
@@ -179,6 +188,8 @@ test('withdrawing from the waitlist closes the gap without promoting anyone', fu
         ->and($aheadInvitation->position)->toBe(1)
         ->and($behindInvitation->status)->toBe(EventInvitation::STATUS_WAITLISTED)
         ->and($behindInvitation->position)->toBe(2);
+
+    Notification::assertNothingSent();
 });
 
 test('an unanswered invitation cannot be withdrawn', function () {

@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\Event;
 use App\Models\EventInvitation;
+use App\Notifications\WaitlistPromotedNotification;
 use Illuminate\Support\Facades\DB;
 
 class CancelEventInvitation
@@ -11,18 +12,18 @@ class CancelEventInvitation
     /**
      * Withdraw from an event after having accepted or been waitlisted. If
      * this freed up a confirmed spot, the next person in line on the
-     * waitlist is promoted; either way, the remaining waitlist positions
-     * are closed up so they stay contiguous.
+     * waitlist is promoted and notified; either way, the remaining
+     * waitlist positions are closed up so they stay contiguous.
      */
     public function cancel(EventInvitation $invitation): void
     {
-        DB::transaction(function () use ($invitation): void {
+        $promoted = DB::transaction(function () use ($invitation): ?EventInvitation {
             $event = Event::whereKey($invitation->event_id)->lockForUpdate()->firstOrFail();
 
             $invitation->refresh();
 
             if (! in_array($invitation->status, [EventInvitation::STATUS_GOING, EventInvitation::STATUS_WAITLISTED], true)) {
-                return;
+                return null;
             }
             $wasGoing = $invitation->isGoing();
             $vacatedPosition = $invitation->position;
@@ -34,18 +35,26 @@ class CancelEventInvitation
             ])->save();
 
             if ($wasGoing) {
-                $this->promoteNextWaitlisted($event);
-            } else {
-                $this->closeWaitlistGap($event, $vacatedPosition);
+                return $this->promoteNextWaitlisted($event);
             }
+
+            $this->closeWaitlistGap($event, $vacatedPosition);
+
+            return null;
         });
+
+        // Notify after the transaction commits, so the email never goes
+        // out ahead of the promotion it's reporting.
+        if ($promoted !== null) {
+            $promoted->user->notify(new WaitlistPromotedNotification($promoted->event));
+        }
     }
 
     /**
      * Promote the longest-waiting invitee to a confirmed spot, then close
      * up the gap their waitlist position left behind.
      */
-    private function promoteNextWaitlisted(Event $event): void
+    private function promoteNextWaitlisted(Event $event): ?EventInvitation
     {
         $next = $event->invitations()
             ->where('status', EventInvitation::STATUS_WAITLISTED)
@@ -53,7 +62,7 @@ class CancelEventInvitation
             ->first();
 
         if ($next === null) {
-            return;
+            return null;
         }
 
         $vacatedPosition = $next->position;
@@ -64,6 +73,8 @@ class CancelEventInvitation
         ])->save();
 
         $this->closeWaitlistGap($event, $vacatedPosition);
+
+        return $next->setRelation('event', $event)->load('user');
     }
 
     /**
