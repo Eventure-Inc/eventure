@@ -8,6 +8,7 @@ use App\Models\EventInvitation;
 use App\Notifications\EventCapacityReducedNotification;
 use App\Notifications\WaitlistPromotedNotification;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -34,7 +35,20 @@ class UpdateEvent
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'location' => ['required', 'string', 'max:255'],
-            'starts_at' => ['required', 'date'],
+            'starts_at' => [
+                'required',
+                'date',
+                function (string $attribute, mixed $value, Closure $fail) use ($event): void {
+                    $startsAt = CarbonImmutable::parse($value, $event->host->timezone)->utc();
+
+                    // Block moving the start time into the past, but don't
+                    // block re-saving an already-ongoing event that isn't
+                    // changing its (now past) start time.
+                    if ($startsAt->isPast() && ! $startsAt->eq($event->starts_at)) {
+                        $fail('The start time must be in the future.');
+                    }
+                },
+            ],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'capacity' => ['nullable', 'integer', 'min:1'],
             'reminder_offset' => ['required', 'integer', 'min:0'],

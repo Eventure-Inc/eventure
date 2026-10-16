@@ -33,6 +33,39 @@ test('an event cannot be updated after it has ended', function () {
         ->assertForbidden();
 });
 
+test('the start time cannot be moved into the past', function () {
+    $event = Event::factory()->create();
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", validEventPayload([
+            'starts_at' => now()->subDay()->format('Y-m-d\TH:i'),
+            'ends_at' => now()->addHour()->format('Y-m-d\TH:i'),
+        ]))
+        ->assertInvalid('starts_at');
+
+    expect($event->fresh()->starts_at->eq($event->starts_at))->toBeTrue();
+});
+
+test('an ongoing event can be edited without changing its already-past start time', function () {
+    $startsAt = now()->subMinutes(10)->startOfMinute();
+    $event = Event::factory()->create([
+        'host_id' => User::factory()->create(['timezone' => 'UTC'])->id,
+        'starts_at' => $startsAt,
+        'ends_at' => now()->addHour(),
+    ]);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", validEventPayload([
+            'location' => 'New location',
+            'starts_at' => $startsAt->format('Y-m-d\TH:i'),
+            'ends_at' => $event->ends_at->format('Y-m-d\TH:i'),
+        ]))
+        ->assertValid()
+        ->assertRedirect();
+
+    expect($event->fresh()->location)->toBe('New location');
+});
+
 test('a cancelled event cannot be updated', function () {
     $event = Event::factory()->cancelled()->create();
 
