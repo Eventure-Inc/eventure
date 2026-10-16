@@ -10,6 +10,8 @@ export type HomePageProps = {
     status: string | null;
     upcomingEvents: EventCardData[];
     awaitingReply: EventCardData[];
+    pastEvents?: PaginatedEvents;
+    cancelledEvents?: PaginatedEvents;
 };
 
 export type EventCardData = {
@@ -20,8 +22,17 @@ export type EventCardData = {
     hostName: string;
     goingCount: number;
     capacity: number | null;
-    role: 'hosting' | 'going' | 'waitlisted';
+    role: 'hosting' | 'going' | 'waitlisted' | 'invited';
     waitlistPosition: number | null;
+    cancelledAt: string | null;
+};
+
+export type PaginatedEvents = {
+    data: EventCardData[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
 };
 
 export type EventDetail = {
