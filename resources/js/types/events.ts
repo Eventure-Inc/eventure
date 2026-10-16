@@ -49,6 +49,7 @@ export type EventDetail = {
     isHost: boolean;
     hostName: string;
     canChat: boolean;
+    canManage: boolean;
 };
 
 export type EventInvitationStatus =

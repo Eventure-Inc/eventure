@@ -170,10 +170,7 @@ function postMessage() {
                         This event was cancelled.
                     </p>
 
-                    <div
-                        v-if="event.isHost && !event.cancelledAt"
-                        class="mt-3 flex gap-2"
-                    >
+                    <div v-if="event.canManage" class="mt-3 flex gap-2">
                         <button
                             type="button"
                             class="rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300 hover:bg-neutral-800"

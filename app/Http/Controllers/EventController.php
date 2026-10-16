@@ -119,6 +119,7 @@ class EventController extends Controller
                 'isHost' => $event->host_id === $user->id,
                 'hostName' => "{$event->host->first_name} {$event->host->last_name}",
                 'canChat' => Gate::allows('chat', $event),
+                'canManage' => Gate::allows('update', $event),
             ],
             'invitation' => $invitation ? [
                 'status' => $invitation->status,

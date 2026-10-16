@@ -76,7 +76,37 @@ test('the host can view their own event', function () {
             ->where('event.name', 'Board game night')
             ->where('event.isHost', true)
             ->where('event.canChat', true)
+            ->where('event.canManage', true)
             ->where('invitation', null));
+});
+
+test('the host cannot manage an event once it has ended', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->past()->create(['host_id' => $host->id]);
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canManage', false));
+});
+
+test('the host cannot manage a cancelled event', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->cancelled()->create(['host_id' => $host->id]);
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canManage', false));
+});
+
+test('a non-host can never manage an event', function () {
+    $invitation = EventInvitation::factory()->going()->create();
+
+    $this->actingAs($invitation->user)
+        ->get("/events/{$invitation->event_id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.canManage', false));
 });
 
 test('an invitee can view the event, with their own invitation included', function () {
