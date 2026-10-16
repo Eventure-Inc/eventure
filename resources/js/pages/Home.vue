@@ -2,6 +2,7 @@
 import CreateEventModal from '@/components/CreateEventModal.vue';
 import EventCard from '@/components/EventCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { eventBadges } from '@/lib/eventBadges';
 import { home } from '@/routes';
 import { show as showEvent } from '@/routes/events';
 import invitation from '@/routes/events/invitation';
@@ -19,13 +20,6 @@ const props = defineProps<HomePageProps>();
 const page = usePage<HomePageProps>();
 const pastEvents = computed(() => page.props.pastEvents);
 const cancelledEvents = computed(() => page.props.cancelledEvents);
-
-const badges = {
-    hosting: { label: 'Hosting', classes: 'bg-blue-950 text-blue-300' },
-    going: { label: 'Going', classes: 'bg-emerald-950 text-emerald-400' },
-    waitlisted: { label: 'Waitlist', classes: 'bg-amber-950 text-amber-400' },
-    invited: { label: 'Invited', classes: 'bg-neutral-800 text-neutral-400' },
-};
 
 function attendance(event: EventCardData): string {
     return event.capacity === null
@@ -197,9 +191,9 @@ function fetchCancelled(pageNumber: number) {
                             <template #badge>
                                 <span
                                     class="shrink-0 rounded-md px-2 py-0.5 text-xs"
-                                    :class="badges[event.role].classes"
+                                    :class="eventBadges[event.role].classes"
                                 >
-                                    {{ badges[event.role].label }}
+                                    {{ eventBadges[event.role].label }}
                                     <template
                                         v-if="event.role === 'waitlisted'"
                                     >
@@ -250,9 +244,9 @@ function fetchCancelled(pageNumber: number) {
                                 <template #badge>
                                     <span
                                         class="shrink-0 rounded-md px-2 py-0.5 text-xs"
-                                        :class="badges[event.role].classes"
+                                        :class="eventBadges[event.role].classes"
                                     >
-                                        {{ badges[event.role].label }}
+                                        {{ eventBadges[event.role].label }}
                                         <template
                                             v-if="event.role === 'waitlisted'"
                                         >
@@ -322,9 +316,9 @@ function fetchCancelled(pageNumber: number) {
                                 <template #badge>
                                     <span
                                         class="shrink-0 rounded-md px-2 py-0.5 text-xs"
-                                        :class="badges[event.role].classes"
+                                        :class="eventBadges[event.role].classes"
                                     >
-                                        {{ badges[event.role].label }}
+                                        {{ eventBadges[event.role].label }}
                                     </span>
                                 </template>
                                 <p

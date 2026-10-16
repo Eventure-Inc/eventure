@@ -70,6 +70,14 @@ export type EventAttendee = {
     lastName: string;
 };
 
+export type EventInviteeRow = {
+    userId: number;
+    firstName: string;
+    lastName: string;
+    status: EventInvitationStatus;
+    position: number | null;
+};
+
 export type EventMessage = {
     id: number;
     type: 'user' | 'system';
@@ -84,6 +92,8 @@ export type EventShowPageProps = {
     invitation: EventDetailInvitation | null;
     attendees: EventAttendee[];
     messages: EventMessage[];
+    invitees?: EventInviteeRow[];
+    inviteableConnections?: InviteableConnection[];
 };
 
 export type CalendarEventRole = 'hosting' | 'going' | 'waitlisted' | 'invited';

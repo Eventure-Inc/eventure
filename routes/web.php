@@ -114,6 +114,14 @@ Route::delete('/events/{event}/invitation', [EventInvitationController::class, '
     ->middleware(['auth', 'verified'])
     ->name('events.invitation.cancel');
 
+Route::post('/events/{event}/invitations', [EventInvitationController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.invitations.store');
+
+Route::delete('/events/{event}/invitations/{user}', [EventInvitationController::class, 'destroy'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.invitations.destroy');
+
 Route::delete('/connections/{connection}/cancel', [ConnectionController::class, 'cancel'])
     ->middleware(['auth', 'verified'])
     ->name('connections.cancel');

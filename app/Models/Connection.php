@@ -116,6 +116,21 @@ class Connection extends Model
     }
 
     /**
+     * The ids of everyone this user has an accepted connection with.
+     *
+     * @return array<int, int>
+     */
+    public static function acceptedUserIdsFor(User $user): array
+    {
+        return self::query()
+            ->involving($user)
+            ->where('status', self::STATUS_ACCEPTED)
+            ->get()
+            ->map(fn (Connection $connection) => $connection->otherUser($user)->id)
+            ->all();
+    }
+
+    /**
      * Whether the given user is one of the two people in this connection.
      */
     public function involvesUser(int $userId): bool

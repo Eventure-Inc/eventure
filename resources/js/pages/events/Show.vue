@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EditEventModal from '@/components/EditEventModal.vue';
+import ManageInvitationsModal from '@/components/ManageInvitationsModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { initials } from '@/lib/utils';
 import { home } from '@/routes';
@@ -7,10 +8,19 @@ import { cancel as cancelEvent } from '@/routes/events';
 import invitationRoutes from '@/routes/events/invitation';
 import { store as sendMessage } from '@/routes/events/messages';
 import type { EventShowPageProps } from '@/types';
-import { Form, Head, Link, useForm } from '@inertiajs/vue3';
+import { Form, Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 
 const props = defineProps<EventShowPageProps>();
+
+// invitees/inviteableConnections are Inertia::optional() props: absent
+// until a partial reload requests them. Read via usePage() rather than
+// destructured props — a prop that's absent at mount time and only
+// appears later via a preserveState visit doesn't reactively flow through
+// defineProps, but the shared page store usePage() reads from does.
+const page = usePage<EventShowPageProps>();
+const invitees = computed(() => page.props.invitees);
+const inviteableConnections = computed(() => page.props.inviteableConnections);
 
 function formatDateRange(startIso: string, endIso: string): string {
     const start = new Date(startIso);
@@ -52,6 +62,20 @@ const attendanceRatio = computed(() => {
 });
 
 const editing = ref(false);
+
+const managingInvitations = ref(false);
+
+function openManageInvitations() {
+    if (invitees.value !== undefined) {
+        managingInvitations.value = true;
+        return;
+    }
+
+    router.reload({
+        only: ['invitees', 'inviteableConnections'],
+        onSuccess: () => (managingInvitations.value = true),
+    });
+}
 
 const cancellingEvent = ref(false);
 const cancelEventForm = useForm({});
@@ -156,6 +180,13 @@ function postMessage() {
                             @click="editing = true"
                         >
                             Edit event
+                        </button>
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300 hover:bg-neutral-800"
+                            @click="openManageInvitations"
+                        >
+                            Manage invitations
                         </button>
                         <button
                             type="button"
@@ -400,6 +431,14 @@ function postMessage() {
             v-if="editing"
             :event="event"
             @close="editing = false"
+        />
+
+        <ManageInvitationsModal
+            v-if="managingInvitations && invitees && inviteableConnections"
+            :event="event"
+            :invitees="invitees"
+            :inviteable-connections="inviteableConnections"
+            @close="managingInvitations = false"
         />
 
         <Teleport to="body">

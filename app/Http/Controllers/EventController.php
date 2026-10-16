@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Events\CancelEvent;
 use App\Actions\Events\CreateEvent;
 use App\Actions\Events\UpdateEvent;
+use App\Models\Connection;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\Message;
@@ -12,6 +13,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -138,6 +140,41 @@ class EventController extends Controller
                     ? null
                     : "{$message->user->first_name} ".substr($message->user->last_name, 0, 1).'.',
             ]),
+
+            'invitees' => Inertia::optional(fn () => $event->host_id !== $user->id ? [] : $event->invitations()
+                ->with('user')
+                ->get()
+                ->map(fn (EventInvitation $invitation) => [
+                    'userId' => $invitation->user_id,
+                    'firstName' => $invitation->user->first_name,
+                    'lastName' => $invitation->user->last_name,
+                    'status' => $invitation->status,
+                    'position' => $invitation->position,
+                ])),
+
+            'inviteableConnections' => Inertia::optional(fn () => $event->host_id !== $user->id
+                ? []
+                : $this->stillInviteableConnections($event, $user)),
         ]);
+    }
+
+    /**
+     * The host's accepted connections who don't already have an
+     * invitation to this event, for the "invite more" picker.
+     *
+     * @return Collection<int, array{id: int, firstName: string, lastName: string, displayName: string|null}>
+     */
+    private function stillInviteableConnections(Event $event, User $user): Collection
+    {
+        $alreadyInvolvedIds = $event->invitations()->pluck('user_id')->all();
+        $inviteableIds = array_diff(Connection::acceptedUserIdsFor($user), $alreadyInvolvedIds);
+
+        return User::whereIn('id', $inviteableIds)->get()->sortBy('first_name')
+            ->map(fn (User $person) => [
+                'id' => $person->id,
+                'firstName' => $person->first_name,
+                'lastName' => $person->last_name,
+                'displayName' => $person->display_name,
+            ])->values();
     }
 }

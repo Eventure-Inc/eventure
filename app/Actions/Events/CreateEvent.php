@@ -39,7 +39,7 @@ class CreateEvent
 
         $inviteeIds = $validated['invitee_ids'] ?? [];
 
-        if (array_diff($inviteeIds, $this->connectedUserIds($host)) !== []) {
+        if (array_diff($inviteeIds, Connection::acceptedUserIdsFor($host)) !== []) {
             throw ValidationException::withMessages([
                 'invitee_ids' => __('You can only invite your connections.'),
             ]);
@@ -68,21 +68,5 @@ class CreateEvent
         }
 
         return $event;
-    }
-
-    /**
-     * The ids of everyone the host has an accepted connection with.
-     *
-     * @return array<int, int>
-     */
-    private function connectedUserIds(User $host): array
-    {
-        return Connection::involving($host)
-            ->where('status', Connection::STATUS_ACCEPTED)
-            ->get()
-            ->map(fn (Connection $connection) => $connection->user_1_id === $host->id
-                ? $connection->user_2_id
-                : $connection->user_1_id)
-            ->all();
     }
 }

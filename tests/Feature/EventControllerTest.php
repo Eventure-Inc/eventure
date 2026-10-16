@@ -146,3 +146,52 @@ test('the event page includes its chat history', function () {
             ->where('messages.0.body', 'Bring snacks!')
             ->where('messages.1.type', Message::TYPE_SYSTEM));
 });
+
+test('invitees and inviteableConnections are absent on a full visit, and only resolve on a partial reload', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+    EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('events/Show')
+            ->missing('invitees')
+            ->missing('inviteableConnections')
+            ->reloadOnly('invitees', fn (Assert $page) => $page->has('invitees', 1)));
+});
+
+test('the host sees the full invitee roster with statuses, and who else can still be invited', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+
+    $going = EventInvitation::factory()->going()->create(['event_id' => $event->id])->user;
+    $waitlisted = EventInvitation::factory()->waitlisted(1)->create(['event_id' => $event->id])->user;
+
+    $inviteable = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $inviteable->id]);
+
+    // A stranger with no connection to the host at all — should never appear.
+    User::factory()->create();
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->reloadOnly('invitees', fn (Assert $page) => $page
+                ->has('invitees', 2)
+                ->where('invitees', fn ($invitees) => collect($invitees)->pluck('userId')->sort()->values()->all()
+                    === collect([$going->id, $waitlisted->id])->sort()->values()->all()))
+            ->reloadOnly('inviteableConnections', fn (Assert $page) => $page
+                ->has('inviteableConnections', 1)
+                ->where('inviteableConnections.0.id', $inviteable->id)));
+});
+
+test('a non-host invitee does not see the roster, even if explicitly requested', function () {
+    $invitation = EventInvitation::factory()->going()->create();
+
+    $this->actingAs($invitation->user)
+        ->get("/events/{$invitation->event_id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->reloadOnly('invitees', fn (Assert $page) => $page->has('invitees', 0))
+            ->reloadOnly('inviteableConnections', fn (Assert $page) => $page->has('inviteableConnections', 0)));
+});

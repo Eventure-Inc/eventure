@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Actions\Events\AcceptEventInvitation;
 use App\Actions\Events\CancelEventInvitation;
 use App\Actions\Events\DeclineEventInvitation;
+use App\Actions\Events\InviteToEvent;
+use App\Actions\Events\RemoveEventInvitee;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
@@ -54,6 +56,36 @@ class EventInvitationController extends Controller
         $action->cancel($invitation);
 
         return back()->with('status', "You've left this event.");
+    }
+
+    /**
+     * Invite more connections to an already-created event.
+     */
+    public function store(Event $event, Request $request, InviteToEvent $action): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        /** @var User $host */
+        $host = $request->user();
+
+        $action->invite($host, $event, $request->only('invitee_ids'));
+
+        return back()->with('status', 'Invitations sent.');
+    }
+
+    /**
+     * Remove an invitee from this event, however far they'd gotten.
+     */
+    public function destroy(Event $event, User $user, RemoveEventInvitee $action): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->invitations()->where('user_id', $user->id)->firstOrFail();
+        $invitation->setRelation('event', $event);
+
+        $action->remove($invitation);
+
+        return back()->with('status', 'Invitation removed.');
     }
 
     /**
