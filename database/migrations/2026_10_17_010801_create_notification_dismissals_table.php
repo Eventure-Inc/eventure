@@ -18,7 +18,7 @@ return new class extends Migration
             $table->unsignedBigInteger('dismissable_id');
             $table->timestamp('dismissed_at');
 
-            $table->unique(['user_id', 'dismissable_type', 'dismissable_id']);
+            $table->unique(['user_id', 'dismissable_type', 'dismissable_id'], 'notification_dismissals_unique');
         });
     }
 
