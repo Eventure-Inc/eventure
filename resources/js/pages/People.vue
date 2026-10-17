@@ -4,10 +4,25 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { accept, cancel, decline, destroy, store } from '@/routes/connections';
 import { invites } from '@/routes/people';
 import type { ConnectionPerson, PeoplePageProps } from '@/types';
-import { Form, Head, Link, useForm } from '@inertiajs/vue3';
+import { Form, Head, Link, useForm, usePoll } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps<PeoplePageProps>();
+
+/**
+ * Pick up connection requests, responses, and removals made by other
+ * people without a page refresh. Stand-in until these are pushed over
+ * Reverb.
+ */
+usePoll(20_000, {
+    only: [
+        'incoming',
+        'outgoing',
+        'connections',
+        'counts',
+        'unacceptedInviteCount',
+    ],
+});
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';

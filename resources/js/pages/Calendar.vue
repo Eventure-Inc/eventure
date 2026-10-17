@@ -11,7 +11,7 @@ import '@fullcalendar/vue3/skeleton.css';
 import '@fullcalendar/vue3/themes/classic/theme.css';
 import '@fullcalendar/vue3/themes/classic/palette.css';
 import { Head, Link } from '@inertiajs/vue3';
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import type { CalendarOptions, EventSourceFuncInfo } from '@fullcalendar/vue3';
 
 const props = defineProps<{ feedUrl: string }>();
@@ -23,6 +23,22 @@ const props = defineProps<{ feedUrl: string }>();
 // the client has mounted sidesteps SSR for this component entirely.
 const mounted = ref(false);
 onMounted(() => (mounted.value = true));
+const calendar = useTemplateRef<InstanceType<typeof FullCalendar>>('calendar');
+
+/**
+ * Pick up invitations and RSVP changes without a page refresh. The
+ * calendar loads its own events from the JSON endpoint rather than from
+ * Inertia props, so this asks FullCalendar to refetch instead of using
+ * usePoll. Skipped while the tab is in the background. Stand-in until
+ * these are pushed over Reverb.
+ */
+const refreshTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+        calendar.value?.getApi().refetchEvents();
+    }
+}, 60_000);
+
+onUnmounted(() => clearInterval(refreshTimer));
 
 const exporting = ref(false);
 const copied = ref(false);
@@ -132,7 +148,11 @@ const calendarOptions: CalendarOptions = {
                 class="eventure-calendar rounded-xl border border-neutral-800 bg-neutral-900 p-4"
                 data-color-scheme="dark"
             >
-                <FullCalendar v-if="mounted" :options="calendarOptions" />
+                <FullCalendar
+                    v-if="mounted"
+                    ref="calendar"
+                    :options="calendarOptions"
+                />
                 <div
                     v-else
                     class="h-[600px] animate-pulse rounded-lg bg-neutral-800"
