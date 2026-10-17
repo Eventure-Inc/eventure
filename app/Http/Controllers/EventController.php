@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Events\CancelEvent;
 use App\Actions\Events\CreateEvent;
+use App\Actions\Events\MarkEventChatRead;
 use App\Actions\Events\UpdateEvent;
 use App\Models\Connection;
 use App\Models\Event;
@@ -75,15 +76,32 @@ class EventController extends Controller
     }
 
     /**
-     * Show an event: its details, the viewer's own RSVP, a sample of who's
-     * going, and its chat history.
+     * Dismiss an event's unread-chat notification without visiting it.
      */
-    public function show(Request $request, Event $event): Response
+    public function markChatRead(Request $request, Event $event, MarkEventChatRead $action): RedirectResponse
     {
         Gate::authorize('view', $event);
 
         /** @var User $user */
         $user = $request->user();
+
+        $action->markRead($event, $user);
+
+        return back()->with('status', 'Notification dismissed.');
+    }
+
+    /**
+     * Show an event: its details, the viewer's own RSVP, a sample of who's
+     * going, and its chat history.
+     */
+    public function show(Request $request, Event $event, MarkEventChatRead $markChatRead): Response
+    {
+        Gate::authorize('view', $event);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $markChatRead->markRead($event, $user);
 
         $event->load(['host', 'invitations' => fn ($query) => $query->where('user_id', $user->id)]);
         $event->loadCount(['invitations as going_count' => fn (Builder $query) => $query

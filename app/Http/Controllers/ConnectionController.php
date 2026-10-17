@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Connections\AcceptConnectionRequest;
 use App\Actions\Connections\CancelConnectionRequest;
 use App\Actions\Connections\DeclineConnectionRequest;
+use App\Actions\Connections\DismissConnectionRequest;
 use App\Actions\Connections\RemoveConnection;
 use App\Actions\Connections\SendConnectionRequestByEmail;
 use App\Models\Connection;
@@ -55,6 +56,22 @@ class ConnectionController extends Controller
         $action->decline($connection);
 
         return back()->with('status', 'Connection request declined.');
+    }
+
+    /**
+     * Dismiss the notification for a connection request sent to you,
+     * without resolving it — it stays pending and answerable later.
+     */
+    public function dismiss(Connection $connection, Request $request, DismissConnectionRequest $action): RedirectResponse
+    {
+        Gate::authorize('respond', $connection);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $action->dismiss($user, $connection);
+
+        return back()->with('status', 'Notification dismissed.');
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InviteLinkController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +71,14 @@ Route::get('/people/invites', [PeopleController::class, 'invites'])
     ->middleware(['auth', 'verified'])
     ->name('people.invites');
 
+Route::get('/notifications', [NotificationsController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('notifications.index');
+
+Route::post('/notifications/dismiss-all', [NotificationsController::class, 'dismissAll'])
+    ->middleware(['auth', 'verified'])
+    ->name('notifications.dismissAll');
+
 Route::post('/connections', [ConnectionController::class, 'store'])
     ->middleware(['auth', 'verified', 'throttle:connections-email'])
     ->name('connections.store');
@@ -81,6 +90,10 @@ Route::post('/connections/{connection}/accept', [ConnectionController::class, 'a
 Route::post('/connections/{connection}/decline', [ConnectionController::class, 'decline'])
     ->middleware(['auth', 'verified'])
     ->name('connections.decline');
+
+Route::post('/connections/{connection}/dismiss', [ConnectionController::class, 'dismiss'])
+    ->middleware(['auth', 'verified'])
+    ->name('connections.dismiss');
 
 Route::post('/events', [EventController::class, 'store'])
     ->middleware(['auth', 'verified'])
@@ -113,6 +126,14 @@ Route::post('/events/{event}/invitation/decline', [EventInvitationController::cl
 Route::delete('/events/{event}/invitation', [EventInvitationController::class, 'cancel'])
     ->middleware(['auth', 'verified'])
     ->name('events.invitation.cancel');
+
+Route::post('/events/{event}/invitation/dismiss', [EventInvitationController::class, 'dismiss'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.invitation.dismiss');
+
+Route::post('/events/{event}/chat-read', [EventController::class, 'markChatRead'])
+    ->middleware(['auth', 'verified'])
+    ->name('events.chat.read');
 
 Route::post('/events/{event}/invitations', [EventInvitationController::class, 'store'])
     ->middleware(['auth', 'verified'])

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Events\AcceptEventInvitation;
 use App\Actions\Events\CancelEventInvitation;
 use App\Actions\Events\DeclineEventInvitation;
+use App\Actions\Events\DismissEventInvitation;
 use App\Actions\Events\InviteToEvent;
 use App\Actions\Events\RemoveEventInvitee;
 use App\Models\Event;
@@ -42,6 +43,24 @@ class EventInvitationController extends Controller
         $action->decline($invitation);
 
         return back()->with('status', 'Invitation declined.');
+    }
+
+    /**
+     * Dismiss the notification for an unanswered invitation, without
+     * answering it — it stays invited and answerable later.
+     */
+    public function dismiss(Event $event, Request $request, DismissEventInvitation $action): RedirectResponse
+    {
+        $invitation = $this->invitationFor($event, $request);
+
+        Gate::authorize('respond', $invitation);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $action->dismiss($user, $invitation);
+
+        return back()->with('status', 'Notification dismissed.');
     }
 
     /**

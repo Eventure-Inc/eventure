@@ -2,8 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Connection;
+use App\Models\Event;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -36,15 +39,43 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        /** @var User|null $user */
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
                 'impersonator' => session()->has('impersonator_id')
                     ? User::find(session('impersonator_id'))
                     : null,
             ],
+            'notifications' => [
+                'count' => fn () => $user === null ? 0 : Connection::pendingRequestsFor($user)->count()
+                    + Event::awaitingReplyFor($user)->count()
+                    + count(Event::unreadChatsFor($user)),
+                'dropdown' => Inertia::optional(fn () => $user === null ? null : [
+                    'connectionRequests' => Connection::pendingRequestsFor($user)
+                        ->get()
+                        ->map(fn (Connection $connection) => [
+                            'id' => $connection->id,
+                            'name' => $this->fullName($connection->otherUser($user)),
+                        ])->values(),
+                    'awaitingReply' => Event::awaitingReplyFor($user)
+                        ->get(['id', 'name'])
+                        ->map(fn (Event $event) => ['id' => $event->id, 'name' => $event->name])
+                        ->values(),
+                    'unreadChats' => collect(Event::unreadChatsFor($user))
+                        ->map(fn (Event $event) => ['id' => $event->id, 'name' => $event->name])
+                        ->values(),
+                ]),
+            ],
         ];
+    }
+
+    private function fullName(User $user): string
+    {
+        return $user->display_name ?? "{$user->first_name} {$user->last_name}";
     }
 }

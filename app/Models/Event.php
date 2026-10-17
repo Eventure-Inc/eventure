@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $ends_at
  * @property int|null $capacity
  * @property int $going_count
+ * @property string|null $latest_message_at
  * @property int $reminder_offset
  * @property CarbonImmutable|null $reminder_sent_at
  * @property CarbonImmutable|null $details_updated_at
@@ -91,5 +93,70 @@ class Event extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
+    }
+
+    /**
+     * Active events this user has an unanswered invitation to, not
+     * already dismissed — same filter `HomeController` uses for its own
+     * "awaiting reply" list.
+     *
+     * @return Builder<Event>
+     */
+    public static function awaitingReplyFor(User $user): Builder
+    {
+        $dismissedEventIds = NotificationDismissal::query()
+            ->where('user_id', $user->id)
+            ->where('dismissable_type', NotificationDismissal::TYPE_EVENT_INVITATION)
+            ->pluck('dismissable_id');
+
+        return self::query()
+            ->whereNull('cancelled_at')
+            ->where('ends_at', '>', now())
+            ->whereHas('invitations', fn (Builder $query) => $query
+                ->where('user_id', $user->id)
+                ->where('status', EventInvitation::STATUS_INVITED))
+            ->whereNotIn('id', $dismissedEventIds);
+    }
+
+    /**
+     * Events this user is actively involved in (host, or invited/going/
+     * waitlisted) whose chat has a user message newer than this user's
+     * last read/dismissed marker for it.
+     *
+     * @return array<int, Event>
+     */
+    public static function unreadChatsFor(User $user): array
+    {
+        $candidates = self::query()
+            ->where(fn (Builder $query) => $query
+                ->where('host_id', $user->id)
+                ->orWhereHas('invitations', fn (Builder $query) => $query
+                    ->where('user_id', $user->id)
+                    ->whereIn('status', [
+                        EventInvitation::STATUS_INVITED,
+                        EventInvitation::STATUS_GOING,
+                        EventInvitation::STATUS_WAITLISTED,
+                    ])))
+            ->withMax(['messages as latest_message_at' => fn (Builder $query) => $query
+                ->where('type', Message::TYPE_USER)], 'created_at')
+            ->whereNotNull('latest_message_at')
+            ->get(['id', 'name', 'latest_message_at']);
+
+        if ($candidates->isEmpty()) {
+            return [];
+        }
+
+        $dismissed = NotificationDismissal::query()
+            ->where('user_id', $user->id)
+            ->where('dismissable_type', NotificationDismissal::TYPE_EVENT_CHAT)
+            ->whereIn('dismissable_id', $candidates->pluck('id'))
+            ->get()
+            ->keyBy('dismissable_id');
+
+        return $candidates->filter(function (Event $event) use ($dismissed) {
+            $lastRead = $dismissed->get($event->id)?->dismissed_at;
+
+            return $lastRead === null || CarbonImmutable::parse($event->latest_message_at)->gt($lastRead);
+        })->values()->all();
     }
 }

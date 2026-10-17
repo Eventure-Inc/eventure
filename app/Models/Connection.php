@@ -131,6 +131,27 @@ class Connection extends Model
     }
 
     /**
+     * Pending connection requests directed at this user, not already
+     * dismissed — same filter `PeopleController` uses for its own
+     * "incoming" list.
+     *
+     * @return Builder<Connection>
+     */
+    public static function pendingRequestsFor(User $user): Builder
+    {
+        $dismissedIds = NotificationDismissal::query()
+            ->where('user_id', $user->id)
+            ->where('dismissable_type', NotificationDismissal::TYPE_CONNECTION_REQUEST)
+            ->pluck('dismissable_id');
+
+        return self::query()
+            ->involving($user)
+            ->where('status', self::STATUS_PENDING)
+            ->where('requested_by', '!=', $user->id)
+            ->whereNotIn('id', $dismissedIds);
+    }
+
+    /**
      * Whether the given user is one of the two people in this connection.
      */
     public function involvesUser(int $userId): bool
