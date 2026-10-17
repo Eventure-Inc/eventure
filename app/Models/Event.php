@@ -139,7 +139,6 @@ class Event extends Model
                     ])))
             ->withMax(['messages as latest_message_at' => fn (Builder $query) => $query
                 ->where('type', Message::TYPE_USER)], 'created_at')
-            ->whereNotNull('latest_message_at')
             ->get(['id', 'name', 'latest_message_at']);
 
         if ($candidates->isEmpty()) {
@@ -154,6 +153,10 @@ class Event extends Model
             ->keyBy('dismissable_id');
 
         return $candidates->filter(function (Event $event) use ($dismissed) {
+            if ($event->latest_message_at === null) {
+                return false;
+            }
+
             $lastRead = $dismissed->get($event->id)?->dismissed_at;
 
             return $lastRead === null || CarbonImmutable::parse($event->latest_message_at)->gt($lastRead);
