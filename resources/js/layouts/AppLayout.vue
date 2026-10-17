@@ -11,7 +11,7 @@ import { stop as stopImpersonating } from '@/routes/impersonation';
 import notificationsRoutes from '@/routes/notifications';
 import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
-import { Form, Link, router, usePage } from '@inertiajs/vue3';
+import { Form, Link, router, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const page = usePage();
@@ -60,17 +60,36 @@ function toggleNotifications() {
     notificationsOpen.value = !notificationsOpen.value;
 
     if (notificationsOpen.value && notificationsDropdown.value === undefined) {
-        loadingNotifications.value = true;
-        router.reload({
-            only: ['notifications.dropdown'],
-            onFinish: () => (loadingNotifications.value = false),
-        });
+        refreshNotifications();
     }
 }
 
 function closeNotifications() {
     notificationsOpen.value = false;
 }
+
+/**
+ * Fetch the dropdown's items. It's an optional prop, so it's dropped by
+ * the redirect after each dismiss and has to be asked for again.
+ */
+function refreshNotifications() {
+    loadingNotifications.value = true;
+    router.reload({
+        only: ['notifications.dropdown'],
+        onFinish: () => (loadingNotifications.value = false),
+    });
+}
+
+/**
+ * Keep the bell count current without a page refresh, and the open
+ * dropdown's items too. Inertia slows this down while the tab is in the
+ * background. Stand-in until notifications are broadcast over Reverb.
+ */
+usePoll(20_000, () => ({
+    only: notificationsOpen.value
+        ? ['notifications.count', 'notifications.dropdown']
+        : ['notifications.count'],
+}));
 
 const comingSoonItems = ['Events'];
 </script>
@@ -217,7 +236,8 @@ const comingSoonItems = ['Events'];
                                     notificationsDropdown.awaitingReply
                                         .length === 0 &&
                                     notificationsDropdown.unreadChats.length ===
-                                        0
+                                        0 &&
+                                    notificationsDropdown.activity.length === 0
                                 "
                                 class="px-3 py-4 text-center text-sm text-neutral-500"
                             >
@@ -253,7 +273,7 @@ const comingSoonItems = ['Events'];
                                             )
                                         "
                                         #default="{ processing }"
-                                        @success="closeNotifications"
+                                        @success="refreshNotifications"
                                     >
                                         <button
                                             type="submit"
@@ -296,7 +316,7 @@ const comingSoonItems = ['Events'];
                                             )
                                         "
                                         #default="{ processing }"
-                                        @success="closeNotifications"
+                                        @success="refreshNotifications"
                                     >
                                         <button
                                             type="submit"
@@ -334,7 +354,53 @@ const comingSoonItems = ['Events'];
                                     <Form
                                         v-bind="chatRoutes.read.form(item.id)"
                                         #default="{ processing }"
-                                        @success="closeNotifications"
+                                        @success="refreshNotifications"
+                                    >
+                                        <button
+                                            type="submit"
+                                            :disabled="processing"
+                                            class="text-neutral-500 hover:text-neutral-300 disabled:opacity-60"
+                                            aria-label="Dismiss"
+                                        >
+                                            ✕
+                                        </button>
+                                    </Form>
+                                </div>
+                            </template>
+
+                            <template
+                                v-if="notificationsDropdown.activity.length > 0"
+                            >
+                                <p
+                                    class="border-b border-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-500"
+                                >
+                                    Activity
+                                </p>
+                                <div
+                                    v-for="item in notificationsDropdown.activity"
+                                    :key="item.id"
+                                    class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2 last:border-b-0 hover:bg-neutral-800"
+                                >
+                                    <Link
+                                        v-if="item.eventId !== null"
+                                        :href="showEvent(item.eventId)"
+                                        class="flex-1 truncate text-sm text-white"
+                                        @click="closeNotifications"
+                                        >{{ item.message }}</Link
+                                    >
+                                    <span
+                                        v-else
+                                        class="flex-1 truncate text-sm text-neutral-300"
+                                        >{{ item.message }}</span
+                                    >
+                                    <Form
+                                        v-bind="
+                                            notificationsRoutes.read.form(
+                                                item.id,
+                                            )
+                                        "
+                                        #default="{ processing }"
+                                        @success="refreshNotifications"
                                     >
                                         <button
                                             type="submit"

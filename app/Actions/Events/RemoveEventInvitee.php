@@ -53,14 +53,17 @@ class RemoveEventInvitee
     /**
      * Give up a confirmed or waitlisted spot on the host's behalf, and
      * notify the person it happened to (a self-withdrawal doesn't, since
-     * they already know).
+     * they already know). Nobody is notified when a repeated request, or
+     * the invitee leaving first, means there was nothing left to remove.
      */
     private function removeConfirmed(EventInvitation $invitation): void
     {
         $event = $invitation->event;
         $user = $invitation->user;
 
-        $this->cancelAction->cancel($invitation);
+        if (! $this->cancelAction->cancel($invitation)) {
+            return;
+        }
 
         $user->notify(new EventInvitationRemovedNotification($event));
     }

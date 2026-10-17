@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\Connection;
 use App\Models\Event;
+use App\Models\EventInvitation;
 use App\Models\User;
 use App\Notifications\EventInvitationNotification;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +16,8 @@ class InviteToEvent
 {
     /**
      * Invite more of the host's connections to an already-created event.
-     * Rejects anyone already on the roster in any status — re-inviting
-     * someone who declined or was removed isn't supported here.
+     * Anyone whose invitation was cancelled (removed by the host, or left on their own)
+     * can be invited again; anyone still on the roster or who declined is rejected.
      *
      * @param  array<string, mixed>  $input
      *
@@ -37,15 +38,30 @@ class InviteToEvent
             ]);
         }
 
-        if ($event->invitations()->whereIn('user_id', $inviteeIds)->exists()) {
+        $existing = $event->invitations()->whereIn('user_id', $inviteeIds)->get()->keyBy('user_id');
+
+        if ($existing->contains(fn (EventInvitation $invitation) => $invitation->status !== EventInvitation::STATUS_CANCELLED)) {
             throw ValidationException::withMessages([
                 'invitee_ids' => __('Some of these people already have an invitation to this event.'),
             ]);
         }
 
-        DB::transaction(function () use ($event, $inviteeIds) {
+        DB::transaction(function () use ($event, $inviteeIds, $existing) {
             foreach ($inviteeIds as $userId) {
-                $event->invitations()->create(['user_id' => $userId]);
+                $previous = $existing->get($userId);
+
+                if ($previous === null) {
+                    $event->invitations()->create(['user_id' => $userId]);
+
+                    continue;
+                }
+
+                $previous->forceFill([
+                    'status' => EventInvitation::STATUS_INVITED,
+                    'position' => null,
+                    'invited_at' => now(),
+                    'responded_at' => null,
+                ])->save();
             }
         });
 

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Events\AcceptEventInvitation;
-use App\Actions\Events\CancelEventInvitation;
 use App\Actions\Events\DeclineEventInvitation;
 use App\Actions\Events\DismissEventInvitation;
 use App\Actions\Events\InviteToEvent;
+use App\Actions\Events\LeaveEvent;
 use App\Actions\Events\RemoveEventInvitee;
 use App\Models\Event;
 use App\Models\EventInvitation;
@@ -26,9 +26,11 @@ class EventInvitationController extends Controller
 
         Gate::authorize('respond', $invitation);
 
-        $action->accept($invitation);
+        $status = $action->accept($invitation);
 
-        return back()->with('status', "You're going.");
+        return back()->with('status', $status === EventInvitation::STATUS_WAITLISTED
+            ? "This event is full, so you're on the waitlist."
+            : "You're going.");
     }
 
     /**
@@ -66,13 +68,13 @@ class EventInvitationController extends Controller
     /**
      * Withdraw from this event after having accepted or been waitlisted.
      */
-    public function cancel(Event $event, Request $request, CancelEventInvitation $action): RedirectResponse
+    public function cancel(Event $event, Request $request, LeaveEvent $action): RedirectResponse
     {
         $invitation = $this->invitationFor($event, $request);
 
         Gate::authorize('withdraw', $invitation);
 
-        $action->cancel($invitation);
+        $action->leave($invitation);
 
         return back()->with('status', "You've left this event.");
     }

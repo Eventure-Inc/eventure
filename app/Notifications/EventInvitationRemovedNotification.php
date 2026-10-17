@@ -21,7 +21,7 @@ class EventInvitationRemovedNotification extends Notification implements ShouldQ
      */
     public function via(mixed $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -34,5 +34,20 @@ class EventInvitationRemovedNotification extends Notification implements ShouldQ
             ->greeting('Removed from an event')
             ->line("The host removed you from \"{$this->event->name}\".")
             ->action('View event', route('events.show', $this->event));
+    }
+
+    /**
+     * The data stored for the notification bell.
+     *
+     * @return array{eventId: int, message: string}
+     */
+    public function toArray(mixed $notifiable): array
+    {
+        $host = $this->event->host;
+
+        return [
+            'eventId' => $this->event->id,
+            'message' => "{$host->first_name} {$host->last_name} removed you from \"{$this->event->name}\"",
+        ];
     }
 }

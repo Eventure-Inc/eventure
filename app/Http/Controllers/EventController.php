@@ -185,7 +185,10 @@ class EventController extends Controller
      */
     private function stillInviteableConnections(Event $event, User $user): Collection
     {
-        $alreadyInvolvedIds = $event->invitations()->pluck('user_id')->all();
+        $alreadyInvolvedIds = $event->invitations()
+            ->where('status', '!=', EventInvitation::STATUS_CANCELLED)
+            ->pluck('user_id')
+            ->all();
         $inviteableIds = array_diff(Connection::acceptedUserIdsFor($user), $alreadyInvolvedIds);
 
         return User::whereIn('id', $inviteableIds)->get()->sortBy('first_name')

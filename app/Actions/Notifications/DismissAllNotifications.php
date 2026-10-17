@@ -41,5 +41,7 @@ class DismissAllNotifications
                 $event->id,
             ),
         );
+
+        $user->unreadNotifications()->update(['read_at' => now()]);
     }
 }

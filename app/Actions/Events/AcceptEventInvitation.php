@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\Event;
 use App\Models\EventInvitation;
+use App\Notifications\RsvpChangedNotification;
 use Illuminate\Support\Facades\DB;
 
 class AcceptEventInvitation
@@ -11,30 +12,43 @@ class AcceptEventInvitation
     /**
      * Accept an event invitation. Gives the invitee a confirmed spot if
      * there's room, otherwise puts them on the waitlist, strictly in the
-     * order they accepted.
+     * order they accepted, then lets the host know.
+     *
+     * Returns the invitee's new status, or null when a repeated request
+     * found the invitation already answered.
      */
-    public function accept(EventInvitation $invitation): void
+    public function accept(EventInvitation $invitation): ?string
     {
-        DB::transaction(function () use ($invitation): void {
+        $status = DB::transaction(function () use ($invitation): ?string {
             $event = Event::whereKey($invitation->event_id)->lockForUpdate()->firstOrFail();
 
             $invitation->refresh();
 
             if ($invitation->status !== EventInvitation::STATUS_INVITED) {
-                return;
+                return null;
             }
+
             $goingCount = $event->invitations()
                 ->where('status', EventInvitation::STATUS_GOING)
                 ->count();
 
             $hasRoom = $event->capacity === null || $goingCount < $event->capacity;
+            $status = $hasRoom ? EventInvitation::STATUS_GOING : EventInvitation::STATUS_WAITLISTED;
 
             $invitation->forceFill([
-                'status' => $hasRoom ? EventInvitation::STATUS_GOING : EventInvitation::STATUS_WAITLISTED,
+                'status' => $status,
                 'position' => $hasRoom ? null : $this->nextWaitlistPosition($event),
                 'responded_at' => now(),
             ])->save();
+
+            return $status;
         });
+
+        if ($status !== null) {
+            $invitation->event->host->notify(new RsvpChangedNotification($invitation->event, $invitation->user, $status));
+        }
+
+        return $status;
     }
 
     /**

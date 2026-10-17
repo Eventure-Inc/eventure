@@ -21,7 +21,7 @@ class EventInvitationRevokedNotification extends Notification implements ShouldQ
      */
     public function via(mixed $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -33,5 +33,22 @@ class EventInvitationRevokedNotification extends Notification implements ShouldQ
             ->subject("Your invitation to {$this->event->name} was withdrawn")
             ->greeting('Your invitation was withdrawn')
             ->line("The host withdrew your invitation to \"{$this->event->name}\". No action is needed.");
+    }
+
+    /**
+     * The data stored for the notification bell. There's no event link:
+     * revoking deletes the invitation, so the person can no longer open
+     * the event.
+     *
+     * @return array{eventId: null, message: string}
+     */
+    public function toArray(mixed $notifiable): array
+    {
+        $host = $this->event->host;
+
+        return [
+            'eventId' => null,
+            'message' => "{$host->first_name} {$host->last_name} withdrew your invitation to \"{$this->event->name}\"",
+        ];
     }
 }

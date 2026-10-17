@@ -17,6 +17,7 @@ export type NotificationDropdown = {
     connectionRequests: ConnectionRequestNotification[];
     awaitingReply: AwaitingReplyNotification[];
     unreadChats: UnreadChatNotification[];
+    activity: ActivityNotification[];
 };
 
 export type Notifications = {
@@ -27,4 +28,10 @@ export type Notifications = {
 export type NotificationsPageProps = {
     connectionRequests: ConnectionRequestNotification[];
     invitations: { eventId: number; eventName: string }[];
+};
+
+export type ActivityNotification = {
+    id: string;
+    eventId: number | null;
+    message: string;
 };

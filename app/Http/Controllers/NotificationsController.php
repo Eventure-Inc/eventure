@@ -80,6 +80,19 @@ class NotificationsController extends Controller
         return back()->with('status', 'All notifications dismissed.');
     }
 
+    /**
+     * Mark one of the user's activity notifications as read.
+     */
+    public function markRead(Request $request, string $notification): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $user->unreadNotifications()->findOrFail($notification)->markAsRead();
+
+        return back();
+    }
+
     private function fullName(User $user): string
     {
         return $user->display_name ?? "{$user->first_name} {$user->last_name}";

@@ -6,6 +6,7 @@ use App\Models\EventInvitation;
 use App\Models\Message;
 use App\Models\NotificationDismissal;
 use App\Models\User;
+use App\Notifications\AttendeeLeftNotification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the count is 0 for a user with nothing pending', function () {
@@ -29,6 +30,35 @@ test('a pending incoming connection request is counted, but not an outgoing or a
     $this->actingAs($user)
         ->get('/')
         ->assertInertia(fn (Assert $page) => $page->where('notifications.count', 1));
+});
+
+test('activity notifications count toward the bell and can be dismissed', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+    $host->notify(new AttendeeLeftNotification($event, User::factory()->create()));
+
+    $this->actingAs($host)
+        ->get('/')
+        ->assertInertia(fn (Assert $page) => $page->where('notifications.count', 1));
+
+    $id = $host->unreadNotifications()->sole()->id;
+
+    $this->actingAs($host)->post("/notifications/{$id}/read");
+
+    expect($host->unreadNotifications()->count())->toBe(0);
+});
+
+test('a user cannot dismiss someone else\'s notification', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+    $host->notify(new AttendeeLeftNotification($event, User::factory()->create()));
+    $id = $host->unreadNotifications()->sole()->id;
+
+    $this->actingAs(User::factory()->create())
+        ->post("/notifications/{$id}/read")
+        ->assertNotFound();
+
+    expect($host->unreadNotifications()->count())->toBe(1);
 });
 
 test('an unanswered event invitation is counted, but not one already answered', function () {

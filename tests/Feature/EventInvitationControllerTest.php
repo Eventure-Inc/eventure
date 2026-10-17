@@ -1,9 +1,13 @@
 <?php
 
 use App\Actions\Events\AcceptEventInvitation;
+use App\Actions\Events\DeclineEventInvitation;
+use App\Actions\Events\LeaveEvent;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
+use App\Notifications\AttendeeLeftNotification;
+use App\Notifications\RsvpChangedNotification;
 use App\Notifications\WaitlistPromotedNotification;
 use Illuminate\Support\Facades\Notification;
 
@@ -11,6 +15,102 @@ test('guests are sent to the login page', function () {
     $event = Event::factory()->create();
 
     $this->post("/events/{$event->id}/invitation/accept")->assertRedirect('/login');
+});
+
+test('leaving an event notifies the host in their bell', function () {
+    $event = Event::factory()->create();
+    $attendee = User::factory()->create(['first_name' => 'Grace', 'last_name' => 'LaBelle']);
+    EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($attendee)->delete("/events/{$event->id}/invitation");
+
+    $notification = $event->host->unreadNotifications()->sole();
+
+    expect($notification->type)->toBe(AttendeeLeftNotification::class)
+        ->and($notification->data['eventId'])->toBe($event->id)
+        ->and($notification->data['message'])->toBe("Grace LaBelle left {$event->name}");
+});
+
+test('leaving twice only notifies the host once', function () {
+    $event = Event::factory()->create();
+    $invitation = EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+
+    app(LeaveEvent::class)->leave($invitation);
+    app(LeaveEvent::class)->leave($invitation);
+
+    expect($event->host->unreadNotifications()->count())->toBe(1);
+});
+
+test('accepting an invitation tells the host the attendee is going', function () {
+    $event = Event::factory()->create(['name' => 'Board game night']);
+    $attendee = User::factory()->create(['first_name' => 'Grace', 'last_name' => 'LaBelle']);
+    EventInvitation::factory()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($attendee)
+        ->post("/events/{$event->id}/invitation/accept")
+        ->assertSessionHas('status', "You're going.");
+
+    $notification = $event->host->unreadNotifications()->sole();
+
+    expect($notification->type)->toBe(RsvpChangedNotification::class)
+        ->and($notification->data['eventId'])->toBe($event->id)
+        ->and($notification->data['message'])->toBe('Grace LaBelle is going to Board game night');
+});
+
+test('accepting a full event tells the host and the attendee about the waitlist', function () {
+    $event = Event::factory()->withCapacity(1)->create(['name' => 'Board game night']);
+    EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+    $attendee = User::factory()->create(['first_name' => 'Grace', 'last_name' => 'LaBelle']);
+    EventInvitation::factory()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($attendee)
+        ->post("/events/{$event->id}/invitation/accept")
+        ->assertSessionHas('status', "This event is full, so you're on the waitlist.");
+
+    expect($event->host->unreadNotifications()->sole()->data['message'])
+        ->toBe('Grace LaBelle joined the waitlist for Board game night');
+});
+
+test('declining an invitation tells the host', function () {
+    $event = Event::factory()->create(['name' => 'Board game night']);
+    $attendee = User::factory()->create(['first_name' => 'Grace', 'last_name' => 'LaBelle']);
+    EventInvitation::factory()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($attendee)->post("/events/{$event->id}/invitation/decline");
+
+    expect($event->host->unreadNotifications()->sole()->data['message'])
+        ->toBe('Grace LaBelle declined to join "Board game night"');
+});
+
+test('accepting twice only notifies the host once', function () {
+    $event = Event::factory()->create();
+    $invitation = EventInvitation::factory()->create(['event_id' => $event->id]);
+
+    app(AcceptEventInvitation::class)->accept($invitation);
+    app(AcceptEventInvitation::class)->accept($invitation);
+
+    expect($event->host->unreadNotifications()->count())->toBe(1);
+});
+
+test('declining twice only notifies the host once', function () {
+    $event = Event::factory()->create();
+    $invitation = EventInvitation::factory()->create(['event_id' => $event->id]);
+
+    app(DeclineEventInvitation::class)->decline($invitation);
+    app(DeclineEventInvitation::class)->decline($invitation);
+
+    expect($event->host->unreadNotifications()->count())->toBe(1);
+});
+
+test('accepting then declining in another tab leaves the first answer and one notification', function () {
+    $event = Event::factory()->create();
+    $invitation = EventInvitation::factory()->create(['event_id' => $event->id]);
+
+    app(AcceptEventInvitation::class)->accept($invitation);
+    app(DeclineEventInvitation::class)->decline($invitation);
+
+    expect($invitation->fresh()->status)->toBe(EventInvitation::STATUS_GOING)
+        ->and($event->host->unreadNotifications()->count())->toBe(1);
 });
 
 test('a user cannot respond to someone else\'s invitation', function () {
@@ -189,7 +289,8 @@ test('withdrawing from the waitlist closes the gap without promoting anyone', fu
         ->and($behindInvitation->status)->toBe(EventInvitation::STATUS_WAITLISTED)
         ->and($behindInvitation->position)->toBe(2);
 
-    Notification::assertNothingSent();
+    Notification::assertNotSentTo([$ahead, $behind], WaitlistPromotedNotification::class);
+    Notification::assertSentTo($event->host, AttendeeLeftNotification::class);
 });
 
 test('an unanswered invitation cannot be withdrawn', function () {

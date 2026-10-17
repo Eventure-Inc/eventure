@@ -6,7 +6,15 @@ import { eventBadges } from '@/lib/eventBadges';
 import { home } from '@/routes';
 import { show as showEvent } from '@/routes/events';
 import invitation from '@/routes/events/invitation';
-import { Form, Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import {
+    Form,
+    Head,
+    Link,
+    router,
+    useForm,
+    usePage,
+    usePoll,
+} from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import type { EventCardData, HomePageProps } from '@/types';
 
@@ -20,6 +28,15 @@ const props = defineProps<HomePageProps>();
 const page = usePage<HomePageProps>();
 const pastEvents = computed(() => page.props.pastEvents);
 const cancelledEvents = computed(() => page.props.cancelledEvents);
+
+/**
+ * Pick up new invitations and RSVP changes (for example a waitlist
+ * promotion) without a page refresh. Stand-in until these are pushed
+ * over Reverb.
+ */
+usePoll(20_000, {
+    only: ['upcomingEvents', 'awaitingReply'],
+});
 
 function attendance(event: EventCardData): string {
     return event.capacity === null

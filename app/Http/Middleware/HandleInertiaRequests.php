@@ -6,6 +6,7 @@ use App\Models\Connection;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Inertia;
 use Inertia\Middleware;
 
@@ -54,7 +55,8 @@ class HandleInertiaRequests extends Middleware
             'notifications' => [
                 'count' => fn () => $user === null ? 0 : Connection::pendingRequestsFor($user)->count()
                     + Event::awaitingReplyFor($user)->count()
-                    + count(Event::unreadChatsFor($user)),
+                    + count(Event::unreadChatsFor($user))
+                    + $user->unreadNotifications()->count(),
                 'dropdown' => Inertia::optional(fn () => $user === null ? null : [
                     'connectionRequests' => Connection::pendingRequestsFor($user)
                         ->get()
@@ -69,8 +71,25 @@ class HandleInertiaRequests extends Middleware
                     'unreadChats' => collect(Event::unreadChatsFor($user))
                         ->map(fn (Event $event) => ['id' => $event->id, 'name' => $event->name])
                         ->values(),
+
+                    'activity' => $user->unreadNotifications()
+                        ->latest()
+                        ->get()
+                        ->map(fn (DatabaseNotification $notification) => [
+                            'id' => $notification->id,
+                            'eventId' => $notification->data['eventId'] ?? null,
+                            'message' => $notification->data['message'],
+                        ])->values(),
+
                 ]),
+
             ],
+
+            'count' => fn () => $user === null ? 0 : Connection::pendingRequestsFor($user)->count()
+                + Event::awaitingReplyFor($user)->count()
+                + count(Event::unreadChatsFor($user))
+                + $user->unreadNotifications()->count(),
+
         ];
     }
 

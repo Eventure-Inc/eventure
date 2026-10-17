@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Events\RemoveEventInvitee;
 use App\Models\Connection;
 use App\Models\Event;
 use App\Models\EventInvitation;
@@ -9,6 +10,7 @@ use App\Notifications\EventInvitationRemovedNotification;
 use App\Notifications\EventInvitationRevokedNotification;
 use App\Notifications\WaitlistPromotedNotification;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
 // --- Inviting more people ---
 
@@ -25,6 +27,16 @@ test('only the host can invite more people', function () {
     $this->actingAs($outsider)
         ->post("/events/{$event->id}/invitations", ['invitee_ids' => [$outsider->id]])
         ->assertForbidden();
+});
+
+test('the host is not notified when they remove someone themselves', function () {
+    $event = Event::factory()->create();
+    $attendee = User::factory()->create();
+    EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($event->host)->delete("/events/{$event->id}/invitations/{$attendee->id}");
+
+    expect($event->host->unreadNotifications()->count())->toBe(0);
 });
 
 test('inviting more people does not work after the event has ended', function () {
@@ -79,7 +91,7 @@ test('a host cannot invite someone they are not connected to', function () {
     expect(EventInvitation::query()->where('event_id', $event->id)->where('user_id', $stranger->id)->exists())->toBeFalse();
 });
 
-test('a host cannot invite someone already on the roster, in any status', function () {
+test('a host cannot re-invite someone who declined', function () {
     $event = Event::factory()->create();
     $alreadyDeclined = User::factory()->create();
     Connection::factory()->accepted()->create(['user_1_id' => $event->host_id, 'user_2_id' => $alreadyDeclined->id]);
@@ -94,6 +106,40 @@ test('a host cannot invite someone already on the roster, in any status', functi
     expect(EventInvitation::query()->where('event_id', $event->id)->where('user_id', $alreadyDeclined->id)->count())->toBe(1);
 
     Notification::assertNothingSent();
+});
+
+test('the host can re-invite someone they removed', function () {
+    $event = Event::factory()->withCapacity(5)->create();
+    $removed = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $event->host_id, 'user_2_id' => $removed->id]);
+    EventInvitation::factory()->cancelled()->create(['event_id' => $event->id, 'user_id' => $removed->id]);
+
+    Notification::fake();
+
+    $this->actingAs($event->host)
+        ->post("/events/{$event->id}/invitations", ['invitee_ids' => [$removed->id]])
+        ->assertValid();
+
+    $invitation = EventInvitation::query()->where('event_id', $event->id)->where('user_id', $removed->id)->first();
+
+    expect($invitation->status)->toBe(EventInvitation::STATUS_INVITED)
+        ->and($invitation->responded_at)->toBeNull()
+        ->and($invitation->position)->toBeNull();
+
+    Notification::assertSentTo($removed, EventInvitationNotification::class);
+});
+
+test('someone the host removed shows up in the invite picker again', function () {
+    $event = Event::factory()->create();
+    $removed = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $event->host_id, 'user_2_id' => $removed->id]);
+    EventInvitation::factory()->cancelled()->create(['event_id' => $event->id, 'user_id' => $removed->id]);
+
+    $this->actingAs($event->host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->reloadOnly('inviteableConnections', fn (Assert $reload) => $reload
+                ->where('inviteableConnections.0.id', $removed->id)));
 });
 
 // --- Revoking an unanswered invitation ---
@@ -236,4 +282,58 @@ test('the host can remove a waitlisted invitee, closing the gap without promotin
 
     Notification::assertSentTo($leaving, EventInvitationRemovedNotification::class);
     Notification::assertNothingSentTo($behind);
+});
+// --- Notifying the attendee in their bell ---
+
+test('a removed attendee sees who removed them, linked to the event', function () {
+    $host = User::factory()->create(['first_name' => 'Tyler', 'last_name' => 'Judd']);
+    $event = Event::factory()->create(['host_id' => $host->id, 'name' => 'Board game night']);
+    $attendee = User::factory()->create();
+    EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($host)->delete("/events/{$event->id}/invitations/{$attendee->id}");
+
+    $notification = $attendee->unreadNotifications()->sole();
+
+    expect($notification->type)->toBe(EventInvitationRemovedNotification::class)
+        ->and($notification->data['eventId'])->toBe($event->id)
+        ->and($notification->data['message'])->toBe('Tyler Judd removed you from "Board game night"');
+});
+
+test('a revoked invitee sees who withdrew the invitation, with no event link', function () {
+    $host = User::factory()->create(['first_name' => 'Tyler', 'last_name' => 'Judd']);
+    $event = Event::factory()->create(['host_id' => $host->id, 'name' => 'Board game night']);
+    $invitee = User::factory()->create();
+    EventInvitation::factory()->create(['event_id' => $event->id, 'user_id' => $invitee->id]);
+
+    $this->actingAs($host)->delete("/events/{$event->id}/invitations/{$invitee->id}");
+
+    $notification = $invitee->unreadNotifications()->sole();
+
+    expect($notification->type)->toBe(EventInvitationRevokedNotification::class)
+        ->and($notification->data['eventId'])->toBeNull()
+        ->and($notification->data['message'])->toBe('Tyler Judd withdrew your invitation to "Board game night"');
+});
+
+test('removing someone twice only notifies them once', function () {
+    $event = Event::factory()->create();
+    $attendee = User::factory()->create();
+    $invitation = EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    app(RemoveEventInvitee::class)->remove($invitation);
+    app(RemoveEventInvitee::class)->remove($invitation);
+
+    expect($attendee->unreadNotifications()->count())->toBe(1);
+});
+
+test('an attendee who left first is not told the host removed them', function () {
+    $event = Event::factory()->create();
+    $attendee = User::factory()->create();
+    $invitation = EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $attendee->id]);
+
+    $this->actingAs($attendee)->delete("/events/{$event->id}/invitation");
+
+    app(RemoveEventInvitee::class)->remove($invitation);
+
+    expect($attendee->unreadNotifications()->count())->toBe(0);
 });

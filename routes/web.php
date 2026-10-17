@@ -79,6 +79,10 @@ Route::post('/notifications/dismiss-all', [NotificationsController::class, 'dism
     ->middleware(['auth', 'verified'])
     ->name('notifications.dismissAll');
 
+Route::post('/notifications/{notification}/read', [NotificationsController::class, 'markRead'])
+    ->middleware(['auth', 'verified'])
+    ->name('notifications.read');
+
 Route::post('/connections', [ConnectionController::class, 'store'])
     ->middleware(['auth', 'verified', 'throttle:connections-email'])
     ->name('connections.store');

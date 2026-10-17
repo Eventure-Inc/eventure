@@ -14,17 +14,21 @@ class CancelEventInvitation
      * this freed up a confirmed spot, the next person in line on the
      * waitlist is promoted and notified; either way, the remaining
      * waitlist positions are closed up so they stay contiguous.
+     *
+     * Returns whether the invitee was actually withdrawn: false when a
+     * repeated request found them already gone.
      */
-    public function cancel(EventInvitation $invitation): void
+    public function cancel(EventInvitation $invitation): bool
     {
-        $promoted = DB::transaction(function () use ($invitation): ?EventInvitation {
+        [$withdrew, $promoted] = DB::transaction(function () use ($invitation): array {
             $event = Event::whereKey($invitation->event_id)->lockForUpdate()->firstOrFail();
 
             $invitation->refresh();
 
             if (! in_array($invitation->status, [EventInvitation::STATUS_GOING, EventInvitation::STATUS_WAITLISTED], true)) {
-                return null;
+                return [false, null];
             }
+
             $wasGoing = $invitation->isGoing();
             $vacatedPosition = $invitation->position;
 
@@ -35,12 +39,12 @@ class CancelEventInvitation
             ])->save();
 
             if ($wasGoing) {
-                return $this->promoteNextWaitlisted($event);
+                return [true, $this->promoteNextWaitlisted($event)];
             }
 
             $this->closeWaitlistGap($event, $vacatedPosition);
 
-            return null;
+            return [true, null];
         });
 
         // Notify after the transaction commits, so the email never goes
@@ -48,6 +52,8 @@ class CancelEventInvitation
         if ($promoted !== null) {
             $promoted->user->notify(new WaitlistPromotedNotification($promoted->event));
         }
+
+        return $withdrew;
     }
 
     /**
