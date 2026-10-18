@@ -90,8 +90,6 @@ usePoll(20_000, () => ({
         ? ['notifications.count', 'notifications.dropdown']
         : ['notifications.count'],
 }));
-
-const comingSoonItems = ['Events'];
 </script>
 
 <template>
@@ -178,14 +176,6 @@ const comingSoonItems = ['Events'];
                     "
                     >Admin</Link
                 >
-                <span
-                    v-for="item in comingSoonItems"
-                    :key="item"
-                    class="cursor-default text-neutral-500"
-                    title="Coming soon"
-                >
-                    {{ item }}
-                </span>
             </div>
 
             <div class="ml-auto flex items-center gap-3">
