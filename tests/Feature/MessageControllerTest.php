@@ -1,9 +1,11 @@
 <?php
 
+use App\Events\MessageSent;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Support\Facades\Event as EventFacade;
 
 test('guests cannot post a message', function () {
     $event = Event::factory()->create();
@@ -35,6 +37,20 @@ test('the host can post a message', function () {
         ->body->toBe('Door will be unlocked.')
         ->user_id->toBe($host->id)
         ->type->toBe(Message::TYPE_USER);
+});
+
+test('posting a message broadcasts it live', function () {
+    EventFacade::fake([MessageSent::class]);
+
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+
+    $this->actingAs($host)->post("/events/{$event->id}/messages", ['body' => 'Door will be unlocked.']);
+
+    EventFacade::assertDispatched(MessageSent::class, function (MessageSent $broadcast) use ($event) {
+        return $broadcast->message->event_id === $event->id
+            && $broadcast->message->body === 'Door will be unlocked.';
+    });
 });
 
 test('an invited (unanswered) user can post a message', function () {

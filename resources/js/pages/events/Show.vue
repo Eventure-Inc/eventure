@@ -7,8 +7,9 @@ import { home } from '@/routes';
 import { cancel as cancelEvent } from '@/routes/events';
 import invitationRoutes from '@/routes/events/invitation';
 import { store as sendMessage } from '@/routes/events/messages';
-import type { EventShowPageProps } from '@/types';
+import type { EventMessage, EventShowPageProps } from '@/types';
 import { Form, Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { useEcho } from '@laravel/echo-vue';
 import { computed, nextTick, ref } from 'vue';
 
 const props = defineProps<EventShowPageProps>();
@@ -116,6 +117,12 @@ function leaveEvent() {
 const messageForm = useForm({ body: '' });
 const chatLog = ref<HTMLElement | null>(null);
 
+// The message list is only ever appended to via the live channel below —
+// including the poster's own messages, so posting doesn't need a full
+// page reload to show its own result. The id check guards against the
+// Echo connection replaying an event it's already delivered.
+const messages = ref<EventMessage[]>([...props.messages]);
+
 function scrollChatToBottom() {
     nextTick(() => {
         if (chatLog.value) {
@@ -124,13 +131,17 @@ function scrollChatToBottom() {
     });
 }
 
+useEcho(`event.${props.event.id}`, '.message.sent', (message: EventMessage) => {
+    if (!messages.value.some((existing) => existing.id === message.id)) {
+        messages.value.push(message);
+        scrollChatToBottom();
+    }
+});
+
 function postMessage() {
     messageForm.post(sendMessage.url(props.event.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            messageForm.reset('body');
-            scrollChatToBottom();
-        },
+        onSuccess: () => messageForm.reset('body'),
     });
 }
 </script>
@@ -296,7 +307,16 @@ function postMessage() {
                                     </div>
                                     <div class="min-w-0">
                                         <p class="text-xs text-neutral-500">
-                                            {{ message.userName }} &middot;
+                                            {{ message.userName }}
+                                            <span
+                                                v-if="
+                                                    message.userId ===
+                                                    event.hostId
+                                                "
+                                                class="ml-1 rounded bg-blue-950 px-1 py-px text-[10px] text-blue-300"
+                                                >Host</span
+                                            >
+                                            &middot;
                                             {{ shortTime(message.createdAt) }}
                                         </p>
                                         <p class="text-sm text-neutral-200">

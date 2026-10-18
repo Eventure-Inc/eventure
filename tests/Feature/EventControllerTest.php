@@ -177,6 +177,27 @@ test('the event page includes its chat history', function () {
             ->where('messages.1.type', Message::TYPE_SYSTEM));
 });
 
+test('only the most recent 100 messages are shown, oldest first', function () {
+    $host = User::factory()->create();
+    $event = Event::factory()->create(['host_id' => $host->id]);
+
+    foreach (range(1, 105) as $i) {
+        Message::factory()->create([
+            'event_id' => $event->id,
+            'user_id' => $host->id,
+            'body' => "Message {$i}",
+            'created_at' => now()->addSeconds($i),
+        ]);
+    }
+
+    $this->actingAs($host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('messages', 100)
+            ->where('messages.0.body', 'Message 6')
+            ->where('messages.99.body', 'Message 105'));
+});
+
 test('invitees and inviteableConnections are absent on a full visit, and only resolve on a partial reload', function () {
     $host = User::factory()->create();
     $event = Event::factory()->create(['host_id' => $host->id]);

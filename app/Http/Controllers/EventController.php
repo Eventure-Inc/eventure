@@ -118,9 +118,11 @@ class EventController extends Controller
 
         $messages = $event->messages()
             ->with('user')
-            ->orderBy('created_at')
+            ->orderByDesc('created_at')
             ->limit(100)
-            ->get();
+            ->get()
+            ->reverse()
+            ->values();
 
         return Inertia::render('events/Show', [
             'event' => [
@@ -135,6 +137,7 @@ class EventController extends Controller
                 'goingCount' => $event->going_count,
                 'cancelledAt' => $event->cancelled_at?->toIso8601String(),
                 'isHost' => $event->host_id === $user->id,
+                'hostId' => $event->host_id,
                 'hostName' => "{$event->host->first_name} {$event->host->last_name}",
                 'canChat' => Gate::allows('chat', $event),
                 'canManage' => Gate::allows('update', $event),
@@ -149,16 +152,7 @@ class EventController extends Controller
                 'firstName' => $invitation->user->first_name,
                 'lastName' => $invitation->user->last_name,
             ]),
-            'messages' => $messages->map(fn (Message $message) => [
-                'id' => $message->id,
-                'type' => $message->type,
-                'body' => $message->body,
-                'createdAt' => $message->created_at->setTimezone($user->timezone)->toIso8601String(),
-                'userId' => $message->user_id,
-                'userName' => $message->user === null
-                    ? null
-                    : "{$message->user->first_name} ".substr($message->user->last_name, 0, 1).'.',
-            ]),
+            'messages' => $messages->map(fn (Message $message) => $message->toChatArray()),
 
             'invitees' => Inertia::optional(fn () => $event->host_id !== $user->id ? [] : $event->invitations()
                 ->with('user')

@@ -51,8 +51,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Run the scheduler alongside `php artisan dev`'s other processes, so
-     * scheduled tasks (like event reminders) fire locally without a
+     * Run the scheduler and the Reverb WebSocket server alongside
+     * `php artisan dev`'s other processes, so scheduled tasks (like event
+     * reminders) and real-time event chat both work locally without a
      * separate terminal.
      */
     protected function configureDevCommands(): void
@@ -62,5 +63,6 @@ class AppServiceProvider extends ServiceProvider
         }
 
         DevCommands::artisan('schedule:work', 'schedule');
+        DevCommands::artisan('reverb:start', 'reverb');
     }
 }

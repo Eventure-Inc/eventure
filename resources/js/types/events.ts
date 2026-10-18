@@ -47,6 +47,7 @@ export type EventDetail = {
     goingCount: number;
     cancelledAt: string | null;
     isHost: boolean;
+    hostId: number;
     hostName: string;
     canChat: boolean;
     canManage: boolean;

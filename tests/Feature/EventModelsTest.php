@@ -82,3 +82,27 @@ test('system messages have no author', function () {
     expect($message->isSystem())->toBeTrue()
         ->and($message->user)->toBeNull();
 });
+
+test('toChatArray serializes a message the same way for the page load and the broadcast payload', function () {
+    $user = User::factory()->create(['first_name' => 'Jason', 'last_name' => 'Rogers']);
+    $message = Message::factory()->create([
+        'user_id' => $user->id,
+        'body' => 'Hello!',
+        'type' => Message::TYPE_USER,
+    ]);
+
+    expect($message->toChatArray())->toBe([
+        'id' => $message->id,
+        'type' => Message::TYPE_USER,
+        'body' => 'Hello!',
+        'createdAt' => $message->created_at->toIso8601String(),
+        'userId' => $user->id,
+        'userName' => 'Jason R.',
+    ]);
+});
+
+test('toChatArray has a null userName for a system message', function () {
+    $message = Message::factory()->system()->create();
+
+    expect($message->toChatArray()['userName'])->toBeNull();
+});
