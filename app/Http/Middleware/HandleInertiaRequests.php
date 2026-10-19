@@ -77,7 +77,7 @@ class HandleInertiaRequests extends Middleware
                         ->get()
                         ->map(fn (DatabaseNotification $notification) => [
                             'id' => $notification->id,
-                            'eventId' => $notification->data['eventId'] ?? null,
+                            'url' => $this->activityUrl($notification->data),
                             'message' => $notification->data['message'],
                         ])->values(),
 
@@ -96,5 +96,25 @@ class HandleInertiaRequests extends Middleware
     private function fullName(User $user): string
     {
         return $user->display_name ?? "{$user->first_name} {$user->last_name}";
+    }
+
+    /**
+     * Where an activity item in the bell should link to: its own url if
+     * it stored one, its event if it has one, or nowhere (shown as plain
+     * text, e.g. a revoked invitation the person can no longer open).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function activityUrl(array $data): ?string
+    {
+        if (isset($data['url'])) {
+            return $data['url'];
+        }
+
+        if (isset($data['eventId'])) {
+            return route('events.show', $data['eventId'], false);
+        }
+
+        return null;
     }
 }

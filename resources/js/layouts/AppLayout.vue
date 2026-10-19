@@ -388,8 +388,8 @@ usePoll(60_000, bellReloadOptions);
                                     class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2 last:border-b-0 hover:bg-neutral-800"
                                 >
                                     <Link
-                                        v-if="item.eventId !== null"
-                                        :href="showEvent(item.eventId)"
+                                        v-if="item.url !== null"
+                                        :href="item.url"
                                         class="flex-1 truncate text-sm text-white"
                                         @click="closeNotifications"
                                         >{{ item.message }}</Link

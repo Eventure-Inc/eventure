@@ -32,6 +32,6 @@ export type NotificationsPageProps = {
 
 export type ActivityNotification = {
     id: string;
-    eventId: number | null;
+    url: string | null;
     message: string;
 };

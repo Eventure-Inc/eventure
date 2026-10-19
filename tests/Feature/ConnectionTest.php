@@ -11,10 +11,12 @@ use App\Actions\Connections\SendConnectionRequestByEmail;
 use App\Models\Connection;
 use App\Models\EmailInvite;
 use App\Models\User;
+use App\Notifications\ConnectionAcceptedNotification;
 use App\Notifications\ConnectionRequestNotification;
 use App\Notifications\EmailInviteNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('pairIds always orders the smaller id first', function () {
     expect(Connection::pairIds(5, 2))->toBe([2, 5])
@@ -221,4 +223,81 @@ test('completing an email invite signup connects the new user to the inviter', f
     expect($connection->requested_by)->toBe($inviter->id)
         ->and($connection->source)->toBe('email_invite')
         ->and($connection->involvesUser($inviter->id))->toBeTrue();
+});
+
+// --- Notifying the requester when their request is accepted ---
+
+test('accepting a request notifies the requester in their bell', function () {
+    $requester = User::factory()->create();
+    $recipient = User::factory()->create(['first_name' => 'Jason', 'last_name' => 'Rogers']);
+    $connection = Connection::create([
+        'user_1_id' => $requester->id,
+        'user_2_id' => $recipient->id,
+        'requested_by' => $requester->id,
+    ]);
+
+    $this->actingAs($recipient)->post("/connections/{$connection->id}/accept");
+
+    $notification = $requester->unreadNotifications()->sole();
+
+    expect($notification->type)->toBe(ConnectionAcceptedNotification::class)
+        ->and($notification->data['message'])->toBe('Jason Rogers accepted your connection request')
+        ->and($notification->data['url'])->toBe('/people');
+});
+
+test('the accepted notification links to the People page from the bell', function () {
+    $requester = User::factory()->create();
+    $requester->notify(new ConnectionAcceptedNotification(User::factory()->create()));
+
+    $this->actingAs($requester)
+        ->get('/')
+        ->assertInertia(fn (Assert $page) => $page
+            ->reloadOnly('notifications.dropdown', fn (Assert $reload) => $reload
+                ->where('notifications.dropdown.activity.0.url', '/people')));
+});
+
+test('accepting twice only notifies the requester once', function () {
+    $requester = User::factory()->create();
+    $recipient = User::factory()->create();
+    $connection = Connection::create([
+        'user_1_id' => $requester->id,
+        'user_2_id' => $recipient->id,
+        'requested_by' => $requester->id,
+    ]);
+
+    $first = app(AcceptConnectionRequest::class)->accept($connection);
+    $second = app(AcceptConnectionRequest::class)->accept($connection);
+
+    expect($first)->toBeTrue()
+        ->and($second)->toBeFalse()
+        ->and($requester->unreadNotifications()->count())->toBe(1);
+});
+
+test('declining a request does not notify the requester', function () {
+    $requester = User::factory()->create();
+    $recipient = User::factory()->create();
+    $connection = Connection::create([
+        'user_1_id' => $requester->id,
+        'user_2_id' => $recipient->id,
+        'requested_by' => $requester->id,
+    ]);
+
+    $this->actingAs($recipient)->post("/connections/{$connection->id}/decline");
+
+    expect($requester->unreadNotifications()->count())->toBe(0);
+});
+
+test('requesting someone who already asked you accepts their request and notifies them', function () {
+    $grace = User::factory()->create();
+    $jason = User::factory()->create(['first_name' => 'Jason', 'last_name' => 'Rogers']);
+    Connection::create([
+        'user_1_id' => $grace->id,
+        'user_2_id' => $jason->id,
+        'requested_by' => $grace->id,
+    ]);
+
+    app(RequestConnection::class)->request($jason, $grace);
+
+    expect($grace->unreadNotifications()->sole()->data['message'])
+        ->toBe('Jason Rogers accepted your connection request');
 });
