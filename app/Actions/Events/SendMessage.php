@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SendMessage
 {
@@ -35,11 +36,14 @@ class SendMessage
         // would otherwise trigger for the userName field.
         $message->setRelation('user', $user);
 
-        // Broadcast to everyone, including the poster: the frontend's
-        // message list is only ever appended to by this channel (not by
-        // the post request's own response), so the poster needs their own
-        // message delivered the same way as everyone else's.
-        broadcast(new MessageSent($message));
+        // Broadcast is best-effort: the message is already saved, and the
+        // event page falls back to polling when the live connection is
+        // down, so a stopped Reverb server shouldn't fail the post.
+        try {
+            event(new MessageSent($message));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         return $message;
     }

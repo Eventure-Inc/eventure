@@ -8,9 +8,17 @@ import { cancel as cancelEvent } from '@/routes/events';
 import invitationRoutes from '@/routes/events/invitation';
 import { store as sendMessage } from '@/routes/events/messages';
 import type { EventMessage, EventShowPageProps } from '@/types';
-import { Form, Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { useEcho } from '@laravel/echo-vue';
-import { computed, nextTick, ref } from 'vue';
+import {
+    Form,
+    Head,
+    Link,
+    router,
+    useForm,
+    usePage,
+    usePoll,
+} from '@inertiajs/vue3';
+import { useConnectionStatus, useEcho } from '@laravel/echo-vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 const props = defineProps<EventShowPageProps>();
 
@@ -117,10 +125,10 @@ function leaveEvent() {
 const messageForm = useForm({ body: '' });
 const chatLog = ref<HTMLElement | null>(null);
 
-// The message list is only ever appended to via the live channel below —
-// including the poster's own messages, so posting doesn't need a full
-// page reload to show its own result. The id check guards against the
-// Echo connection replaying an event it's already delivered.
+// Messages arrive two ways: live over the event's channel, and in the
+// page's own `messages` prop (after posting, and from the fallback poll
+// when the live connection is down). Both feed this one list; the id
+// check skips anything already shown, so the two can never duplicate.
 const messages = ref<EventMessage[]>([...props.messages]);
 
 function scrollChatToBottom() {
@@ -131,12 +139,45 @@ function scrollChatToBottom() {
     });
 }
 
-useEcho(`event.${props.event.id}`, '.message.sent', (message: EventMessage) => {
-    if (!messages.value.some((existing) => existing.id === message.id)) {
-        messages.value.push(message);
-        scrollChatToBottom();
+function addMessages(incoming: EventMessage[]) {
+    const known = new Set(messages.value.map((message) => message.id));
+    const unseen = incoming.filter((message) => !known.has(message.id));
+
+    if (unseen.length === 0) {
+        return;
     }
-});
+
+    messages.value = [...messages.value, ...unseen].sort((a, b) => a.id - b.id);
+    scrollChatToBottom();
+}
+
+useEcho(`event.${props.event.id}`, '.message.sent', (message: EventMessage) =>
+    addMessages([message]),
+);
+
+watch(() => props.messages, addMessages);
+
+/**
+ * Fallback for when the live connection is down (Reverb stopped, or not
+ * yet running in production): fetch messages every 5 seconds until it
+ * reconnects. Polling only while disconnected keeps a working connection
+ * from making needless requests.
+ */
+const chatPoll = usePoll(5_000, { only: ['messages'] }, { autoStart: false });
+const connectionStatus = useConnectionStatus();
+
+watch(
+    connectionStatus,
+    (status) => {
+        if (status === 'connected') {
+            chatPoll.stop();
+            router.reload({ only: ['messages'] });
+        } else {
+            chatPoll.start();
+        }
+    },
+    { immediate: true },
+);
 
 function postMessage() {
     messageForm.post(sendMessage.url(props.event.id), {

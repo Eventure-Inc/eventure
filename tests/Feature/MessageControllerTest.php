@@ -6,6 +6,8 @@ use App\Models\EventInvitation;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Support\Facades\Event as EventFacade;
+use Illuminate\Support\Facades\Exceptions;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests cannot post a message', function () {
     $event = Event::factory()->create();
@@ -109,4 +111,39 @@ test('an empty message is rejected', function () {
         ->assertSessionHasErrors('body');
 
     expect(Message::count())->toBe(0);
+});
+
+// --- Falling back when the live connection is down ---
+
+test('a message is still posted when the live broadcast fails', function () {
+    Exceptions::fake();
+    EventFacade::listen(MessageSent::class, fn () => throw new RuntimeException('Reverb is down'));
+
+    $event = Event::factory()->create();
+
+    $this->actingAs($event->host)
+        ->from("/events/{$event->id}")
+        ->post("/events/{$event->id}/messages", ['body' => 'Still here'])
+        ->assertRedirect("/events/{$event->id}")
+        ->assertSessionHasNoErrors();
+
+    expect(Message::query()->where('event_id', $event->id)->value('body'))->toBe('Still here');
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+test('reloading only the messages picks up ones posted since the page loaded', function () {
+    $event = Event::factory()->create();
+    $guest = User::factory()->create();
+    EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $guest->id]);
+
+    $this->actingAs($event->host)
+        ->get("/events/{$event->id}")
+        ->assertInertia(function (Assert $page) use ($event, $guest) {
+            $page->has('messages', 0);
+
+            Message::factory()->create(['event_id' => $event->id, 'user_id' => $guest->id]);
+
+            $page->reloadOnly('messages', fn (Assert $reload) => $reload->has('messages', 1));
+        });
 });
