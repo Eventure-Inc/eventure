@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\BellChanged;
 use Carbon\CarbonImmutable;
 use Database\Factories\ConnectionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -52,6 +53,9 @@ class Connection extends Model
                 [$connection->user_1_id, $connection->user_2_id] = [$connection->user_2_id, $connection->user_1_id];
             }
         });
+
+        static::created(fn (Connection $connection) => BellChanged::dispatch($connection->recipientId()));
+        static::deleted(fn (Connection $connection) => BellChanged::dispatch($connection->recipientId()));
     }
 
     /**
@@ -157,6 +161,15 @@ class Connection extends Model
     public function involvesUser(int $userId): bool
     {
         return $this->user_1_id === $userId || $this->user_2_id === $userId;
+    }
+
+    /**
+     * The id of whoever this request was sent to: the side of the pair
+     * that didn't send it.
+     */
+    public function recipientId(): int
+    {
+        return $this->requested_by === $this->user_1_id ? $this->user_2_id : $this->user_1_id;
     }
 
     /**

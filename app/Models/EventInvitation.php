@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\BellChanged;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventInvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -78,6 +79,9 @@ class EventInvitation extends Model
             $invitation->status ??= self::STATUS_INVITED;
             $invitation->invited_at ??= now();
         });
+
+        static::saved(fn (EventInvitation $invitation) => BellChanged::dispatch($invitation->user_id));
+        static::deleted(fn (EventInvitation $invitation) => BellChanged::dispatch($invitation->user_id));
     }
 
     /**

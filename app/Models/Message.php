@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\BellChanged;
 use Carbon\CarbonImmutable;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -64,6 +65,33 @@ class Message extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Ping everyone who'd see this message as unread chat: the host and
+     * every invitee with a live relationship to the event, except the
+     * author. System messages don't count as unread, so they don't ping.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Message $message): void {
+            if ($message->type !== self::TYPE_USER) {
+                return;
+            }
+
+            $event = $message->event;
+
+            $event->invitations()
+                ->whereIn('status', [
+                    EventInvitation::STATUS_INVITED,
+                    EventInvitation::STATUS_GOING,
+                    EventInvitation::STATUS_WAITLISTED,
+                ])
+                ->pluck('user_id')
+                ->push($event->host_id)
+                ->reject(fn (int $userId) => $userId === $message->user_id)
+                ->each(fn (int $userId) => BellChanged::dispatch($userId));
+        });
     }
 
     /**

@@ -13,6 +13,7 @@ import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
 import { Form, Link, router, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useEcho } from '@laravel/echo-vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -81,15 +82,30 @@ function refreshNotifications() {
 }
 
 /**
- * Keep the bell count current without a page refresh, and the open
- * dropdown's items too. Inertia slows this down while the tab is in the
- * background. Stand-in until notifications are broadcast over Reverb.
+ * What to reload when the bell may have changed: the count, plus the
+ * dropdown's items while it's open.
  */
-usePoll(20_000, () => ({
-    only: notificationsOpen.value
-        ? ['notifications.count', 'notifications.dropdown']
-        : ['notifications.count'],
-}));
+function bellReloadOptions() {
+    return {
+        only: notificationsOpen.value
+            ? ['notifications.count', 'notifications.dropdown']
+            : ['notifications.count'],
+    };
+}
+
+/**
+ * The server pings this user's private channel whenever something in
+ * their bell changes, so the count updates straight away.
+ */
+useEcho(`App.Models.User.${user.value.id}`, '.bell.changed', () =>
+    router.reload(bellReloadOptions()),
+);
+
+/**
+ * Fallback for when the WebSocket isn't connected (Reverb down, or not
+ * yet running in production): check every 60 seconds anyway.
+ */
+usePoll(60_000, bellReloadOptions);
 </script>
 
 <template>
