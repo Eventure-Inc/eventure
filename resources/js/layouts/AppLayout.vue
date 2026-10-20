@@ -96,10 +96,17 @@ function bellReloadOptions() {
 /**
  * The server pings this user's private channel whenever something in
  * their bell changes, so the count updates straight away.
+ *
+ * Skipped during SSR: useEcho() connects a real WebSocket as soon as
+ * it's called (not lazily on mount), which both fails there (no
+ * VITE_REVERB_APP_KEY in the SSR env) and makes no sense for a one-shot
+ * server render anyway. The client re-runs this on hydration.
  */
-useEcho(`App.Models.User.${user.value.id}`, '.bell.changed', () =>
-    router.reload(bellReloadOptions()),
-);
+if (!import.meta.env.SSR) {
+    useEcho(`App.Models.User.${user.value.id}`, '.bell.changed', () =>
+        router.reload(bellReloadOptions()),
+    );
+}
 
 /**
  * Fallback for when the WebSocket isn't connected (Reverb down, or not

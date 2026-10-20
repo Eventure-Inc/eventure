@@ -17,6 +17,7 @@ import {
     usePage,
     usePoll,
 } from '@inertiajs/vue3';
+import type { ConnectionStatus } from '@laravel/echo-vue';
 import { useConnectionStatus, useEcho } from '@laravel/echo-vue';
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -151,9 +152,25 @@ function addMessages(incoming: EventMessage[]) {
     scrollChatToBottom();
 }
 
-useEcho(`event.${props.event.id}`, '.message.sent', (message: EventMessage) =>
-    addMessages([message]),
-);
+/**
+ * Both useEcho() and useConnectionStatus() connect a real WebSocket as
+ * soon as they're called (not lazily on mount), so they're skipped
+ * during SSR — it fails there (no VITE_REVERB_APP_KEY in the SSR env)
+ * and a one-shot server render can't keep a connection open anyway. The
+ * client re-runs this on hydration; 'connecting' is just a harmless
+ * placeholder for the immediate watcher below until then.
+ */
+const connectionStatus = import.meta.env.SSR
+    ? ref<ConnectionStatus>('connecting')
+    : useConnectionStatus();
+
+if (!import.meta.env.SSR) {
+    useEcho(
+        `event.${props.event.id}`,
+        '.message.sent',
+        (message: EventMessage) => addMessages([message]),
+    );
+}
 
 watch(() => props.messages, addMessages);
 
@@ -164,7 +181,6 @@ watch(() => props.messages, addMessages);
  * from making needless requests.
  */
 const chatPoll = usePoll(5_000, { only: ['messages'] }, { autoStart: false });
-const connectionStatus = useConnectionStatus();
 
 watch(
     connectionStatus,
