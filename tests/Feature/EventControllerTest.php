@@ -47,7 +47,7 @@ test('invalid input is sent back with errors', function () {
         ->from('/')
         ->post('/events', ['name' => ''])
         ->assertRedirect('/')
-        ->assertSessionHasErrors(['name', 'location', 'starts_at', 'ends_at']);
+        ->assertSessionHasErrors(['name', 'location', 'starts_at', 'ends_at', 'invitee_ids']);
 
     expect(Event::count())->toBe(0);
 });

@@ -52,15 +52,20 @@ test('inviting connections notifies each of them', function () {
     Notification::assertSentTo($second, EventInvitationNotification::class);
 });
 
-test('creating an event with no invitees sends no notifications', function () {
+test('an event cannot be created without inviting anyone', function (array $inviteeInput) {
     Notification::fake();
 
     $host = User::factory()->create();
 
-    app(CreateEvent::class)->create($host, eventInput());
+    expect(fn () => app(CreateEvent::class)->create($host, eventInput($inviteeInput)))
+        ->toThrow(ValidationException::class, 'Invite at least one connection.');
 
+    expect(Event::count())->toBe(0);
     Notification::assertNothingSent();
-});
+})->with([
+    'no invitee list at all' => [[]],
+    'an empty invitee list' => [['invitee_ids' => []]],
+]);
 
 test('a host cannot invite someone they are not connected to', function () {
     $host = User::factory()->create();
@@ -91,10 +96,13 @@ test('an event must end after it starts', function () {
 
 test('start and end times are read in the host timezone and stored in UTC', function () {
     $host = User::factory()->create(['timezone' => 'America/Detroit']);
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
 
     $event = app(CreateEvent::class)->create($host, eventInput([
         'starts_at' => '2027-01-15 19:00',
         'ends_at' => '2027-01-15 22:00',
+        'invitee_ids' => [$friend->id],
     ]));
 
     expect($event->fresh()->starts_at->format('Y-m-d H:i'))->toBe('2027-01-16 00:00');

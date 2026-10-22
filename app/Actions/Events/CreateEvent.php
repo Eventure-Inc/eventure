@@ -16,8 +16,8 @@ class CreateEvent
 {
     /**
      * Create an event hosted by the given user and invite the chosen
-     * connections. The event and its invitations are saved together,
-     * or not at all.
+     * connections; at least one is required. The event and its
+     * invitations are saved together, or not at all.
      *
      * @param  array<string, mixed>  $input
      *
@@ -33,11 +33,14 @@ class CreateEvent
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'capacity' => ['nullable', 'integer', 'min:1'],
             'reminder_offset' => ['required', 'integer', 'min:0'],
-            'invitee_ids' => ['array'],
+            'invitee_ids' => ['required', 'array', 'min:1'],
             'invitee_ids.*' => ['integer', 'distinct'],
+        ], [
+            'invitee_ids.required' => __('Invite at least one connection.'),
+            'invitee_ids.min' => __('Invite at least one connection'),
         ])->validate();
 
-        $inviteeIds = $validated['invitee_ids'] ?? [];
+        $inviteeIds = $validated['invitee_ids'];
 
         if (array_diff($inviteeIds, Connection::acceptedUserIdsFor($host)) !== []) {
             throw ValidationException::withMessages([

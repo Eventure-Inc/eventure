@@ -2,8 +2,9 @@
 import { initials } from '@/lib/utils';
 import { store } from '@/routes/events';
 import type { InviteableConnection } from '@/types';
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { index as peopleIndex } from '@/routes/people';
 
 const props = defineProps<{
     connections: InviteableConnection[];
@@ -186,8 +187,13 @@ function submit() {
                     v-if="connections.length === 0"
                     class="text-sm text-neutral-500"
                 >
-                    You don't have any connections yet. Add people on the People
-                    page to invite them.
+                    You need at least one connection to create an event.
+                    <Link
+                        :href="peopleIndex()"
+                        class="font-medium text-blue-400 hover:text-blue-300"
+                        >Add people on the People page</Link
+                    >
+                    first.
                 </p>
 
                 <template v-else>
@@ -296,7 +302,7 @@ function submit() {
                 </button>
                 <button
                     type="submit"
-                    :disabled="form.processing"
+                    :disabled="form.processing || connections.length === 0"
                     class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
                 >
                     Create and invite
