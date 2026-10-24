@@ -52,6 +52,14 @@ Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])
     ->middleware(['auth', 'verified', 'admin'])
     ->name('admin.users.destroy');
 
+Route::post('/admin/users/{user}/lock', [AdminUserController::class, 'lock'])
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('admin.users.lock');
+
+Route::delete('/admin/users/{user}/lock', [AdminUserController::class, 'unlock'])
+    ->middleware(['auth', 'verified', 'admin'])
+    ->name('admin.users.unlock');
+
 Route::post('/admin/users/{user}/impersonate', [ImpersonationController::class, 'store'])
     ->middleware(['auth', 'verified', 'admin'])
     ->name('impersonation.start');

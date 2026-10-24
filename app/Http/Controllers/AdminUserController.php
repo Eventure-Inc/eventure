@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\Admin\CreateUser;
 use App\Actions\Admin\DeleteUser;
+use App\Actions\Admin\LockUser;
+use App\Actions\Admin\UnlockUser;
 use App\Actions\Admin\UpdateUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -54,6 +56,7 @@ class AdminUserController extends Controller
                 'phoneNumber' => $user->phone_number,
                 'timezone' => $user->timezone,
                 'isAdmin' => $user->is_admin,
+                'isLocked' => $user->isLocked(),
                 'emailVerifiedAt' => $user->email_verified_at?->toIso8601String(),
                 'createdAt' => $user->created_at->toIso8601String(),
             ]);
@@ -121,5 +124,29 @@ class AdminUserController extends Controller
         $action->delete($user);
 
         return back()->with('status', 'User deleted.');
+    }
+
+    /**
+     * Lock a user's account.
+     */
+    public function lock(User $user, LockUser $action): RedirectResponse
+    {
+        Gate::authorize('lock', $user);
+
+        $action->lock($user);
+
+        return back()->with('status', 'User locked.');
+    }
+
+    /**
+     * Unlock a user's account.
+     */
+    public function unlock(User $user, UnlockUser $action): RedirectResponse
+    {
+        Gate::authorize('lock', $user);
+
+        $action->unlock($user);
+
+        return back()->with('status', 'User unlocked.');
     }
 }

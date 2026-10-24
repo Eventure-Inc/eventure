@@ -7,6 +7,7 @@ export type AdminUser = {
     phoneNumber: string | null;
     timezone: string;
     isAdmin: boolean;
+    isLocked: boolean;
     emailVerifiedAt: string | null;
     createdAt: string;
 };

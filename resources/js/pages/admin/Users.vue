@@ -3,7 +3,9 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {
     destroy as adminUserDestroy,
     index as adminUsersIndex,
+    lock as adminUserLock,
     store as adminUserStore,
+    unlock as adminUserUnlock,
     update as adminUserUpdate,
 } from '@/routes/admin/users';
 import { start as impersonationStart } from '@/routes/impersonation';
@@ -55,6 +57,24 @@ function deleteUser() {
         preserveScroll: true,
         onSuccess: () => (confirmingDelete.value = null),
     });
+}
+
+const confirmingLock = ref<AdminUser | null>(null);
+const lockForm = useForm({});
+
+function lockUser() {
+    if (!confirmingLock.value) {
+        return;
+    }
+
+    lockForm.post(adminUserLock.url(confirmingLock.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (confirmingLock.value = null),
+    });
+}
+
+function unlockUser(user: AdminUser) {
+    router.delete(adminUserUnlock.url(user.id), { preserveScroll: true });
 }
 
 const inputClasses =
@@ -205,6 +225,19 @@ const columns = helper.columns([
                 ? h('i', { class: 'ti ti-user', title: 'Admin' })
                 : null,
     }),
+
+    helper.display({
+        id: 'locked',
+        header: 'Locked',
+        cell: (ctx) =>
+            ctx.row.original.isLocked
+                ? h('i', {
+                      class: 'ti ti-lock text-amber-400',
+                      title: 'Locked',
+                  })
+                : null,
+    }),
+
     helper.accessor('createdAt', {
         id: 'createdAt',
         header: 'Joined',
@@ -337,7 +370,8 @@ const table = useTable({
                                 :class="{
                                     'text-center':
                                         cell.column.id === 'verified' ||
-                                        cell.column.id === 'isAdmin',
+                                        cell.column.id === 'isAdmin' ||
+                                        cell.column.id === 'locked',
                                 }"
                             >
                                 <FlexRender :cell="cell" />
@@ -370,6 +404,30 @@ const table = useTable({
                                             <path d="M21 17H3" />
                                         </svg>
                                     </button>
+
+                                    <button
+                                        v-if="row.original.isLocked"
+                                        type="button"
+                                        class="ml-3 text-amber-400 hover:text-amber-300"
+                                        title="Unlock user"
+                                        :aria-label="`Unlock ${row.original.firstName} ${row.original.lastName}`"
+                                        @click.stop="unlockUser(row.original)"
+                                    >
+                                        <i class="ti ti-lock-open text-base" />
+                                    </button>
+                                    <button
+                                        v-else
+                                        type="button"
+                                        class="ml-3 text-neutral-400 hover:text-amber-400"
+                                        title="Lock user"
+                                        :aria-label="`Lock ${row.original.firstName} ${row.original.lastName}`"
+                                        @click.stop="
+                                            confirmingLock = row.original
+                                        "
+                                    >
+                                        <i class="ti ti-lock text-base" />
+                                    </button>
+
                                     <button
                                         type="button"
                                         class="ml-3 text-neutral-400 hover:text-red-800"
@@ -745,6 +803,47 @@ const table = useTable({
                                     ? 'Deleting…'
                                     : 'Delete user'
                             }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div
+                v-if="confirmingLock"
+                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
+                @click.self="confirmingLock = null"
+            >
+                <div
+                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                >
+                    <h2 class="mb-2 text-base font-medium text-white">
+                        Lock user
+                    </h2>
+                    <p class="mb-4 text-sm text-neutral-400">
+                        Lock
+                        {{ confirmingLock?.firstName }}
+                        {{ confirmingLock?.lastName }}? They'll be signed out
+                        and won't be able to log in until an admin unlocks their
+                        account. Their events and connections stay as they are.
+                    </p>
+
+                    <div class="flex justify-end gap-3">
+                        <button
+                            type="button"
+                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
+                            @click="confirmingLock = null"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="lockForm.processing"
+                            class="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-500 disabled:opacity-60"
+                            @click="lockUser"
+                        >
+                            {{ lockForm.processing ? 'Locking…' : 'Lock user' }}
                         </button>
                     </div>
                 </div>

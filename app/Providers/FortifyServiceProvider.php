@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\AuthenticateUser;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
@@ -37,6 +38,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+        Fortify::authenticateUsing(fn (Request $request) => app(AuthenticateUser::class)->authenticate($request));
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
@@ -61,10 +63,21 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
+        /*
+         * Two temporary limits on login attempts, which run out by themselves
+         * (accounts are only ever locked by an admin):
+         *  - 5 per 5 minutes for one email from one IP address, against
+         *    rapid guessing;
+         *  - 20 per hour for one email from anywhere, against guessing
+         *    spread across many IP addresses.
+         */
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $email = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinutes(5, 5)->by($email.'|'.$request->ip()),
+                Limit::perHour(20)->by($email),
+            ];
         });
 
         RateLimiter::for('two-factor', function (Request $request) {

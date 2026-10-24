@@ -31,6 +31,7 @@ use Illuminate\Support\Str;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $locked_at
  */
 #[Fillable(['first_name', 'last_name', 'display_name', 'email', 'password', 'timezone', 'phone_number'])]
 #[Hidden(['password', 'remember_token', 'invite_token', 'calendar_feed_token'])]
@@ -98,6 +99,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'locked_at' => 'datetime',
         ];
     }
 
@@ -130,5 +132,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsToMany(Event::class, 'event_invitations')
             ->withPivot('status', 'position', 'invited_at', 'responded_at');
+    }
+
+    /**
+     * Whether an admin has locked this account. Locks last until an admin
+     * unlocks them.
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked_at !== null;
     }
 }

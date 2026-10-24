@@ -23,4 +23,13 @@ class UserPolicy
     {
         return ! $target->is_admin && ! $admin->is($target);
     }
+
+    /**
+     * Whether the admin can lock or unlock this user. Same guard as
+     * deletion: not another admin, and not themselves.
+     */
+    public function lock(User $admin, User $target): bool
+    {
+        return ! $target->is_admin && ! $admin->is($target);
+    }
 }

@@ -54,4 +54,14 @@ class UserFactory extends Factory
             'is_admin' => true,
         ]);
     }
+
+    /**
+     * Locked by an admin.
+     */
+    public function locked(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'locked_at' => now(),
+        ]);
+    }
 }

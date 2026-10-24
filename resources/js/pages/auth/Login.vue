@@ -3,12 +3,20 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request as forgotPassword } from '@/routes/password';
-import { Form, Head, Link } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineProps<{
     canResetPassword: boolean;
     status?: string;
 }>();
+
+/**
+ * An error the page arrived with, not one from submitting this form:
+ * e.g. being signed out because an admin locked the account.
+ */
+const page = usePage();
+const arrivedWithEmailError = computed(() => page.props.errors.email);
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
@@ -44,8 +52,11 @@ const inputClasses =
                     placeholder="name@example.com"
                     :class="inputClasses"
                 />
-                <p v-if="errors.email" class="mt-1 text-xs text-red-400">
-                    {{ errors.email }}
+                <p
+                    v-if="errors.email || arrivedWithEmailError"
+                    class="mt-1 text-xs text-red-400"
+                >
+                    {{ errors.email || arrivedWithEmailError }}
                 </p>
             </div>
 
