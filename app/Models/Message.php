@@ -115,9 +115,7 @@ class Message extends Model
             'body' => $this->body,
             'createdAt' => $this->created_at->toIso8601String(),
             'userId' => $this->user_id,
-            'userName' => $this->user === null
-                ? null
-                : "{$this->user->first_name} ".substr($this->user->last_name, 0, 1).'.',
+            'userName' => $this->user?->chatName(),
         ];
     }
 }

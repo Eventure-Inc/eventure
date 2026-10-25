@@ -142,4 +142,13 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->locked_at !== null;
     }
+
+    /**
+     * How this user is named in event chat: first name and last initial,
+     * like "Grace L.".
+     */
+    public function chatName(): string
+    {
+        return "{$this->first_name} ".substr($this->last_name, 0, 1).'.';
+    }
 }

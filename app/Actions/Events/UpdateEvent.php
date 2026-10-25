@@ -16,14 +16,16 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateEvent
 {
+    public function __construct(private readonly PostSystemMessage $postSystemMessage) {}
+
     /**
      * Update an event's details. If capacity shrinks below the current
      * number of confirmed attendees, the most recently accepted ones are
      * moved to the waitlist and notified. If it grows, the front of the
-     * waitlist is promoted into the new room and notified. Any other
-     * change to the event's details queues a single notification to
-     * attendees, delayed so repeated edits (e.g. fixing a typo) only
-     * produce one email.
+     * waitlist is promoted into the new room, notified, and announced in
+     * the event chat. Any other change to the event's details queues a
+     * single notification to attendees, delayed so repeated edits (e.g.
+     * fixing a typo) only produce one email.
      *
      * @param  array<string, mixed>  $input
      *
@@ -168,7 +170,13 @@ class UpdateEvent
 
         $this->resequenceWaitlist($event);
 
-        return $promoted->load('user');
+        $promoted->load('user');
+
+        foreach ($promoted as $invitation) {
+            $this->postSystemMessage->post($event, "{$invitation->user->chatName()} is going.");
+        }
+
+        return $promoted;
     }
 
     /**

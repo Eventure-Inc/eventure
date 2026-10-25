@@ -9,11 +9,15 @@ use Illuminate\Support\Facades\DB;
 
 class CancelEventInvitation
 {
+    public function __construct(private readonly PostSystemMessage $postSystemMessage) {}
+
     /**
      * Withdraw from an event after having accepted or been waitlisted. If
-     * this freed up a confirmed spot, the next person in line on the
-     * waitlist is promoted and notified; either way, the remaining
-     * waitlist positions are closed up so they stay contiguous.
+     * this freed up a confirmed spot, the event chat is told, and the next
+     * person in line on the waitlist is promoted, notified, and announced
+     * in the chat too; either way, the remaining waitlist positions are
+     * closed up so they stay contiguous. Leaving the waitlist isn't posted
+     * to the chat, since only the host may see who's waiting.
      *
      * Returns whether the invitee was actually withdrawn: false when a
      * repeated request found them already gone.
@@ -39,6 +43,10 @@ class CancelEventInvitation
             ])->save();
 
             if ($wasGoing) {
+                // Worded to fit both leaving and being removed by the host,
+                // since this action handles both.
+                $this->postSystemMessage->post($event, "{$invitation->user->chatName()} is no longer going.");
+
                 return [true, $this->promoteNextWaitlisted($event)];
             }
 
@@ -80,7 +88,11 @@ class CancelEventInvitation
 
         $this->closeWaitlistGap($event, $vacatedPosition);
 
-        return $next->setRelation('event', $event)->load('user');
+        $next->setRelation('event', $event)->load('user');
+
+        $this->postSystemMessage->post($event, "{$next->user->chatName()} is going.");
+
+        return $next;
     }
 
     /**
