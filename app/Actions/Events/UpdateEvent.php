@@ -75,7 +75,7 @@ class UpdateEvent
                 'reminder_offset' => $validated['reminder_offset'],
             ]);
 
-            #$detailsChanged = $event->isDirty(['name', 'description', 'location', 'starts_at', 'ends_at', 'capacity', 'reminder_offset']);
+            // $detailsChanged = $event->isDirty(['name', 'description', 'location', 'starts_at', 'ends_at', 'capacity', 'reminder_offset']);
 
             $detailsChanged = $event->isDirty([
                 'name',
