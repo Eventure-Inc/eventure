@@ -40,6 +40,8 @@ export type EventDetail = {
     name: string;
     description: string | null;
     location: string;
+    placeId: string | null;
+    formattedAddress: string | null;
     startsAt: string;
     endsAt: string;
     capacity: number | null;

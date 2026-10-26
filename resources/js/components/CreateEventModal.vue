@@ -5,6 +5,7 @@ import type { InviteableConnection } from '@/types';
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { index as peopleIndex } from '@/routes/people';
+import PlaceAutocomplete from '@/components/PlaceAutocomplete.vue';
 
 const props = defineProps<{
     connections: InviteableConnection[];
@@ -28,6 +29,8 @@ const form = useForm({
     name: '',
     description: '',
     location: '',
+    place_id: '',
+    formatted_address: '',
     date: '',
     start_time: '',
     end_time: '',
@@ -156,12 +159,13 @@ function submit() {
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
             >
                 <h3 class="mb-2 text-sm font-medium text-white">Where</h3>
-                <input
+
+                <PlaceAutocomplete
                     v-model="form.location"
-                    required
-                    placeholder="Address or place name"
-                    :class="inputClasses"
+                    v-model:place-id="form.place_id"
+                    v-model:formatted-address="form.formatted_address"
                 />
+
                 <p
                     v-if="form.errors.location"
                     class="mt-1 text-xs text-red-400"
