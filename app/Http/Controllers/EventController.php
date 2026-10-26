@@ -130,6 +130,8 @@ class EventController extends Controller
                 'name' => $event->name,
                 'description' => $event->description,
                 'location' => $event->location,
+                'placeId' => $event->place_id,
+                'formattedAddress' => $event->formatted_address,
                 'startsAt' => $event->starts_at->setTimezone($user->timezone)->toIso8601String(),
                 'endsAt' => $event->ends_at->setTimezone($user->timezone)->toIso8601String(),
                 'capacity' => $event->capacity,

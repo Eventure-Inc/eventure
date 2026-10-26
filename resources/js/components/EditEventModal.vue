@@ -2,6 +2,7 @@
 import { update } from '@/routes/events';
 import type { EventDetail } from '@/types';
 import { useForm } from '@inertiajs/vue3';
+import PlaceAutocomplete from '@/components/PlaceAutocomplete.vue';
 
 const props = defineProps<{
     event: EventDetail;
@@ -33,6 +34,8 @@ const form = useForm({
     name: props.event.name,
     description: props.event.description ?? '',
     location: props.event.location,
+    place_id: props.event.placeId ?? '',
+    formatted_address: props.event.formattedAddress ?? '',
     date: datePart(props.event.startsAt),
     start_time: timePart(props.event.startsAt),
     end_time: timePart(props.event.endsAt),
@@ -70,12 +73,19 @@ function submit() {
                 <label class="mb-1 block text-xs text-neutral-400"
                     >Event name</label
                 >
-                <input
-                    v-model="form.name"
-                    required
-                    placeholder="Friday board game night"
-                    :class="inputClasses"
+<!--                <input-->
+<!--                    v-model="form.name"-->
+<!--                    required-->
+<!--                    placeholder="Friday board game night"-->
+<!--                    :class="inputClasses"-->
+<!--                />-->
+
+                <PlaceAutocomplete
+                    v-model="form.location"
+                    v-model:place-id="form.place_id"
+                    v-model:formatted-address="form.formatted_address"
                 />
+
                 <p v-if="form.errors.name" class="mt-1 text-xs text-red-400">
                     {{ form.errors.name }}
                 </p>
@@ -142,11 +152,10 @@ function submit() {
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
             >
                 <h3 class="mb-2 text-sm font-medium text-white">Where</h3>
-                <input
+                <PlaceAutocomplete
                     v-model="form.location"
-                    required
-                    placeholder="Address or place name"
-                    :class="inputClasses"
+                    v-model:place-id="form.place_id"
+                    v-model:formatted-address="form.formatted_address"
                 />
                 <p
                     v-if="form.errors.location"

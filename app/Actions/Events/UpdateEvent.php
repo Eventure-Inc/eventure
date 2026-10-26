@@ -35,6 +35,8 @@ class UpdateEvent
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'location' => ['required', 'string', 'max:255'],
+            'place_id' => ['nullable', 'string', 'max:255'],
+            'formatted_address' => ['nullable', 'string', 'max:255'],
             'starts_at' => [
                 'required',
                 'date',
@@ -63,13 +65,27 @@ class UpdateEvent
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
                 'location' => $validated['location'],
+                'place_id' => $validated['place_id'] ?? null,
+                'formatted_address' => $validated['formatted_address'] ?? null,
                 'starts_at' => CarbonImmutable::parse($validated['starts_at'], $host->timezone)->utc(),
                 'ends_at' => CarbonImmutable::parse($validated['ends_at'], $host->timezone)->utc(),
                 'capacity' => $validated['capacity'] ?? null,
                 'reminder_offset' => $validated['reminder_offset'],
             ]);
 
-            $detailsChanged = $event->isDirty(['name', 'description', 'location', 'starts_at', 'ends_at', 'capacity', 'reminder_offset']);
+            #$detailsChanged = $event->isDirty(['name', 'description', 'location', 'starts_at', 'ends_at', 'capacity', 'reminder_offset']);
+
+            $detailsChanged = $event->isDirty([
+                'name',
+                'description',
+                'location',
+                'place_id',
+                'formatted_address',
+                'starts_at',
+                'ends_at',
+                'capacity',
+                'reminder_offset',
+            ]);
             $capacityChanged = $event->isDirty('capacity');
             $originalCapacity = $event->getOriginal('capacity');
             $newCapacity = $event->capacity;
