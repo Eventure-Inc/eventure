@@ -44,8 +44,8 @@ onMounted(async () => {
     autocomplete.addEventListener(
         'gmp-select',
         async ({
-                   placePrediction,
-               }: google.maps.places.PlacePredictionSelectEvent) => {
+            placePrediction,
+        }: google.maps.places.PlacePredictionSelectEvent) => {
             lastWidgetValue = autocomplete.value;
 
             const place = placePrediction.toPlace();

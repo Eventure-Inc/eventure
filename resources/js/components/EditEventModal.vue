@@ -73,12 +73,12 @@ function submit() {
                 <label class="mb-1 block text-xs text-neutral-400"
                     >Event name</label
                 >
-<!--                <input-->
-<!--                    v-model="form.name"-->
-<!--                    required-->
-<!--                    placeholder="Friday board game night"-->
-<!--                    :class="inputClasses"-->
-<!--                />-->
+                <!--                <input-->
+                <!--                    v-model="form.name"-->
+                <!--                    required-->
+                <!--                    placeholder="Friday board game night"-->
+                <!--                    :class="inputClasses"-->
+                <!--                />-->
 
                 <PlaceAutocomplete
                     v-model="form.location"
