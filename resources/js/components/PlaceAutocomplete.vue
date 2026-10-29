@@ -120,5 +120,6 @@ onBeforeUnmount(() => {
     border-radius: 0.375rem;
     color: white;
     font-size: 0.875rem;
+    color-scheme: dark;
 }
 </style>

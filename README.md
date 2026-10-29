@@ -91,6 +91,12 @@ This runs frontend lint and type checks, then `composer test`, which clears conf
 
 GitHub Actions runs `composer setup` followed by `composer ci:check` on every pull request and on pushes to `main`. See [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
+## Deployment
+
+Eventure deploys on [Laravel Cloud](https://cloud.laravel.com).
+
+`VITE_GOOGLE_MAPS_API_KEY` must be set under the production environment's **Environment Variables** in the Laravel Cloud dashboard. Cloud writes environment variables into `.env` before running the build command, and Vite inlines `VITE_*` values into the compiled JS from there — so this works the same way it does locally, with no extra build configuration needed. Without it, the Google Places autocomplete on event locations silently falls back to a plain text field for every user. Use a production key restricted (by HTTP referrer, in Google Cloud Console) to the production domain — not the key used for local development.
+
 ## Project structure
 
 | Path                                            | Contents                                                                                     |
