@@ -122,7 +122,7 @@ class UpdateEvent
 
         if ($detailsChanged) {
             SendEventUpdatedNotifications::dispatch($event->id, $event->details_updated_at)
-                ->delay(now()->addMinutes(5));
+                ->delay(now()->addMinutes(2));
         }
 
         foreach ($demoted as $invitation) {

@@ -16,6 +16,7 @@
         "laravel/reverb": "^1.12",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
+        "resend/resend-php": "^1.17",
         "spatie/icalendar-generator": "^3.3"
     },
     "require-dev": {

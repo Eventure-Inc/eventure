@@ -21,7 +21,7 @@ class EventUpdatedNotification extends Notification implements ShouldQueue
      */
     public function via(mixed $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -34,5 +34,20 @@ class EventUpdatedNotification extends Notification implements ShouldQueue
             ->greeting('Some details have changed')
             ->line("The host made changes to \"{$this->event->name}\". Take a look to see what's new.")
             ->action('View event', route('events.show', $this->event));
+    }
+
+    /**
+     * The data stored for the notification bell.
+     *
+     * @return array{eventId: int, message: string}
+     */
+    public function toArray(mixed $notifiable): array
+    {
+        $host = $this->event->host;
+
+        return [
+            'eventId' => $this->event->id,
+            'message' => "{$host->first_name} {$host->last_name} updated \"{$this->event->name}\"",
+        ];
     }
 }

@@ -125,7 +125,7 @@ test('changing a detail stamps details_updated_at and queues a delayed notificat
 test('only the latest edit\'s delayed job actually sends the notification', function () {
     // The queue runs synchronously in tests, so without Bus::fake() the
     // delayed job would execute (and resolve its staleness check) during
-    // the patch() call itself, instead of 5 minutes later as in production.
+    // the patch() call itself, instead of 2 minutes later as in production.
     Bus::fake();
     Notification::fake();
 
@@ -150,7 +150,7 @@ test('only the latest edit\'s delayed job actually sends the notification', func
     Notification::assertSentTo($invitee, EventUpdatedNotification::class);
 });
 
-test('the update notification goes to going and waitlisted invitees, not invited or declined ones', function () {
+test('the update notification goes to invited, going, and waitlisted invitees, not declined ones', function () {
     Bus::fake();
     Notification::fake();
 
@@ -170,8 +170,30 @@ test('the update notification goes to going and waitlisted invitees, not invited
 
     Notification::assertSentTo($going, EventUpdatedNotification::class);
     Notification::assertSentTo($waitlisted, EventUpdatedNotification::class);
-    Notification::assertNotSentTo($invited, EventUpdatedNotification::class);
+    Notification::assertSentTo($invited, EventUpdatedNotification::class);
     Notification::assertNotSentTo($declined, EventUpdatedNotification::class);
+});
+
+test('the update notification is emailed and shown in the bell', function () {
+    Bus::fake([SendEventUpdatedNotifications::class]);
+
+    $event = Event::factory()->create(['name' => 'Game Night', 'location' => 'Original']);
+    $event->host->update(['first_name' => 'Jason', 'last_name' => 'Rogers']);
+    $invitee = User::factory()->create();
+    EventInvitation::factory()->going()->create(['event_id' => $event->id, 'user_id' => $invitee->id]);
+
+    $this->actingAs($event->host)->patch("/events/{$event->id}", validEventPayload([
+        'name' => 'Game Night',
+        'location' => 'New location',
+    ]));
+
+    (new SendEventUpdatedNotifications($event->id, $event->fresh()->details_updated_at))->handle();
+
+    $notification = $invitee->unreadNotifications()->sole();
+
+    expect($notification->type)->toBe(EventUpdatedNotification::class)
+        ->and($notification->data['eventId'])->toBe($event->id)
+        ->and($notification->data['message'])->toBe('Jason Rogers updated "Game Night"');
 });
 
 test('lowering capacity below the going count demotes the most recently accepted invitees and notifies them', function () {

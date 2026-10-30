@@ -42,7 +42,7 @@ class SendEventUpdatedNotifications implements ShouldQueue
         }
 
         $recipients = $event->invitees()
-            ->wherePivotIn('status', [EventInvitation::STATUS_GOING, EventInvitation::STATUS_WAITLISTED])
+            ->wherePivotIn('status', [EventInvitation::STATUS_INVITED, EventInvitation::STATUS_GOING, EventInvitation::STATUS_WAITLISTED])
             ->get();
 
         if ($recipients->isNotEmpty()) {
