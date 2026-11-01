@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\BellChanged;
+use App\Events\EventChanged;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -121,11 +122,14 @@ class Event extends Model
 
     /**
      * When an event is cancelled, its pending invitations drop out of
-     * every invitee's bell, so ping them.
+     * every invitee's bell, so ping them. Every update also pings the
+     * event's page, so anyone viewing it reloads the new details.
      */
     protected static function booted(): void
     {
         static::updated(function (Event $event): void {
+            EventChanged::dispatch($event->id);
+
             if (! $event->wasChanged('cancelled_at') || $event->cancelled_at === null) {
                 return;
             }

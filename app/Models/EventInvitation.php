@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\BellChanged;
+use App\Events\EventChanged;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventInvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -80,8 +81,15 @@ class EventInvitation extends Model
             $invitation->invited_at ??= now();
         });
 
-        static::saved(fn (EventInvitation $invitation) => BellChanged::dispatch($invitation->user_id));
-        static::deleted(fn (EventInvitation $invitation) => BellChanged::dispatch($invitation->user_id));
+        static::saved(function (EventInvitation $invitation): void {
+            BellChanged::dispatch($invitation->user_id);
+            EventChanged::dispatch($invitation->event_id);
+        });
+
+        static::deleted(function (EventInvitation $invitation): void {
+            BellChanged::dispatch($invitation->user_id);
+            EventChanged::dispatch($invitation->event_id);
+        });
     }
 
     /**

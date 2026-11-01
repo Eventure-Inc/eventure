@@ -19,7 +19,7 @@ import {
 } from '@inertiajs/vue3';
 import type { ConnectionStatus } from '@laravel/echo-vue';
 import { useConnectionStatus, useEcho } from '@laravel/echo-vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<EventShowPageProps>();
 
@@ -153,6 +153,37 @@ function addMessages(incoming: EventMessage[]) {
 }
 
 /**
+ * Props to refresh when the event changes. The host's invite lists are
+ * only included once they've been loaded (by opening Manage invitations),
+ * so a ping doesn't fetch lists nobody is looking at.
+ */
+function eventReloadProps(): string[] {
+    const only = ['event', 'invitation', 'attendees'];
+
+    if (invitees.value !== undefined) {
+        only.push('invitees', 'inviteableConnections');
+    }
+
+    return only;
+}
+
+/**
+ * One action can send several pings at once (e.g. lowering capacity moves
+ * several people to the waitlist), so wait briefly and reload once.
+ */
+let eventReloadTimer: ReturnType<typeof setTimeout> | undefined;
+
+function reloadEventSoon() {
+    clearTimeout(eventReloadTimer);
+    eventReloadTimer = setTimeout(
+        () => router.reload({ only: eventReloadProps() }),
+        300,
+    );
+}
+
+onUnmounted(() => clearTimeout(eventReloadTimer));
+
+/**
  * Both useEcho() and useConnectionStatus() connect a real WebSocket as
  * soon as they're called (not lazily on mount), so they're skipped
  * during SSR — it fails there (no VITE_REVERB_APP_KEY in the SSR env)
@@ -170,26 +201,32 @@ if (!import.meta.env.SSR) {
         '.message.sent',
         (message: EventMessage) => addMessages([message]),
     );
+
+    useEcho(`event.${props.event.id}`, '.event.changed', reloadEventSoon);
 }
 
 watch(() => props.messages, addMessages);
 
 /**
  * Fallback for when the live connection is down (Reverb stopped, or not
- * yet running in production): fetch messages every 5 seconds until it
- * reconnects. Polling only while disconnected keeps a working connection
- * from making needless requests.
+ * yet running in production): fetch messages and event details every 5
+ * seconds until it reconnects. Polling only while disconnected keeps a
+ * working connection from making needless requests.
  */
-const chatPoll = usePoll(5_000, { only: ['messages'] }, { autoStart: false });
+const disconnectedPoll = usePoll(
+    5_000,
+    { only: ['messages', 'event', 'invitation', 'attendees'] },
+    { autoStart: false },
+);
 
 watch(
     connectionStatus,
     (status) => {
         if (status === 'connected') {
-            chatPoll.stop();
-            router.reload({ only: ['messages'] });
+            disconnectedPoll.stop();
+            router.reload({ only: ['messages', ...eventReloadProps()] });
         } else {
-            chatPoll.start();
+            disconnectedPoll.start();
         }
     },
     { immediate: true },
