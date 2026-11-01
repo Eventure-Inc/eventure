@@ -12,8 +12,8 @@ test('registering sends an email verification notification', function () {
         'first_name' => 'Test',
         'last_name' => 'User',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Valid-Pass-123!',
+        'password_confirmation' => 'Valid-Pass-123!',
     ]);
 
     $user = User::where('email', 'test@example.com')->firstOrFail();

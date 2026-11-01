@@ -111,8 +111,8 @@ test('registering through an email invite link verifies the new account and crea
         'first_name' => 'Invited',
         'last_name' => 'Person',
         'email' => 'invited@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Valid-Pass-123!',
+        'password_confirmation' => 'Valid-Pass-123!',
     ])->assertRedirect('/');
 
     $newUser = User::where('email', 'invited@example.com')->firstOrFail();
@@ -136,8 +136,8 @@ test('registering through a personal invite link still requires email verificati
         'first_name' => 'New',
         'last_name' => 'Friend',
         'email' => 'newfriend@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Valid-Pass-123!',
+        'password_confirmation' => 'Valid-Pass-123!',
     ])->assertRedirect('/');
 
     $newUser = User::where('email', 'newfriend@example.com')->firstOrFail();

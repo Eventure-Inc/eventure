@@ -66,6 +66,8 @@ export type EventDetailInvitation = {
     status: EventInvitationStatus;
     position: number | null;
     respondedAt: string | null;
+    canRespond: boolean;
+    canWithdraw: boolean;
 };
 
 export type EventAttendee = {

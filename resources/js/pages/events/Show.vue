@@ -63,6 +63,17 @@ const attendance = computed(() => {
         : `${event.goingCount} of ${event.capacity} going`;
 });
 
+/**
+ * Shown in place of the RSVP buttons once the invitation can no longer be
+ * answered or withdrawn from. The server decides that (canRespond /
+ * canWithdraw); this only picks the wording.
+ */
+const rsvpClosedNote = computed(() =>
+    props.event.cancelledAt
+        ? 'This event was cancelled.'
+        : 'This event has ended.',
+);
+
 const attendanceRatio = computed(() => {
     if (props.event.capacity === null || props.event.capacity === 0) {
         return null;
@@ -466,32 +477,41 @@ function postMessage() {
                         <p class="mb-3 text-sm text-neutral-300">
                             You're invited to this event.
                         </p>
-                        <div class="flex gap-2">
-                            <Form
-                                v-bind="invitationRoutes.accept.form(event.id)"
-                                #default="{ processing }"
-                            >
-                                <button
-                                    type="submit"
-                                    :disabled="processing"
-                                    class="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-60"
+                        <div v-if="invitation.canRespond" class="flex gap-2">
+                            <div class="flex gap-2">
+                                <Form
+                                    v-bind="
+                                        invitationRoutes.accept.form(event.id)
+                                    "
+                                    #default="{ processing }"
                                 >
-                                    Accept
-                                </button>
-                            </Form>
-                            <Form
-                                v-bind="invitationRoutes.decline.form(event.id)"
-                                #default="{ processing }"
-                            >
-                                <button
-                                    type="submit"
-                                    :disabled="processing"
-                                    class="px-2 py-1.5 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-60"
+                                    <button
+                                        type="submit"
+                                        :disabled="processing"
+                                        class="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-60"
+                                    >
+                                        Accept
+                                    </button>
+                                </Form>
+                                <Form
+                                    v-bind="
+                                        invitationRoutes.decline.form(event.id)
+                                    "
+                                    #default="{ processing }"
                                 >
-                                    Decline
-                                </button>
-                            </Form>
+                                    <button
+                                        type="submit"
+                                        :disabled="processing"
+                                        class="px-2 py-1.5 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-60"
+                                    >
+                                        Decline
+                                    </button>
+                                </Form>
+                            </div>
                         </div>
+                        <p v-else class="text-sm text-neutral-500">
+                            {{ rsvpClosedNote }}
+                        </p>
                     </template>
 
                     <template v-else-if="invitation.status === 'going'">
@@ -499,12 +519,16 @@ function postMessage() {
                             &check; You're going
                         </p>
                         <button
+                            v-if="invitation.canWithdraw"
                             type="button"
                             class="w-full rounded-md border border-neutral-700 px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800"
                             @click="confirmLeave"
                         >
                             Leave event
                         </button>
+                        <p v-else class="text-sm text-neutral-500">
+                            {{ rsvpClosedNote }}
+                        </p>
                     </template>
 
                     <template v-else-if="invitation.status === 'waitlisted'">
@@ -597,7 +621,7 @@ function postMessage() {
 
         <Teleport to="body">
             <div
-                v-if="leaving"
+                v-if="leaving && invitation?.canWithdraw"
                 class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
                 @click.self="cancelLeave"
             >

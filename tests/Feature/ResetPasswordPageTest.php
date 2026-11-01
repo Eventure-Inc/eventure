@@ -21,12 +21,12 @@ test('a valid token resets the password and redirects to login', function () {
     $this->post('/reset-password', [
         'token' => $token,
         'email' => $user->email,
-        'password' => 'new-password',
-        'password_confirmation' => 'new-password',
+        'password' => 'Valid-Pass-123!',
+        'password_confirmation' => 'Valid-Pass-123!',
     ])->assertRedirect('/login')
         ->assertSessionHas('status');
 
-    expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('Valid-Pass-123!', $user->fresh()->password))->toBeTrue();
 });
 
 test('an invalid token fails validation and leaves the password unchanged', function () {

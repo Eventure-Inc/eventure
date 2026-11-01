@@ -148,6 +148,8 @@ class EventController extends Controller
                 'status' => $invitation->status,
                 'position' => $invitation->position,
                 'respondedAt' => $invitation->responded_at?->toIso8601String(),
+                'canRespond' => Gate::allows('respond', $invitation),
+                'canWithdraw' => Gate::allows('withdraw', $invitation),
             ] : null,
             'attendees' => $attendees->map(fn (EventInvitation $invitation) => [
                 'id' => $invitation->user->id,

@@ -119,6 +119,40 @@ test('an invitee can view the event, with their own invitation included', functi
             ->where('invitation.status', EventInvitation::STATUS_GOING));
 });
 
+test('an invitee can answer or leave an upcoming event', function () {
+    $event = Event::factory()->create();
+    $going = EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+    $invited = EventInvitation::factory()->create(['event_id' => $event->id]);
+
+    $this->actingAs($going->user)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invitation.canWithdraw', true)
+            ->where('invitation.canRespond', false));
+
+    $this->actingAs($invited->user)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invitation.canRespond', true)
+            ->where('invitation.canWithdraw', false));
+});
+
+test('an invitee cannot answer or leave a cancelled or ended event', function (string $state) {
+    $event = Event::factory()->{$state}()->create();
+    $going = EventInvitation::factory()->going()->create(['event_id' => $event->id]);
+    $invited = EventInvitation::factory()->create(['event_id' => $event->id]);
+
+    $this->actingAs($going->user)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invitation.canWithdraw', false));
+
+    $this->actingAs($invited->user)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invitation.canRespond', false));
+})->with(['cancelled', 'past']);
+
 test('a declined invitee can still view the event, but not chat', function () {
     $invitation = EventInvitation::factory()->declined()->create();
 

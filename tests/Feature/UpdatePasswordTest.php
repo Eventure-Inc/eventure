@@ -9,13 +9,13 @@ test('a user can update their password with the correct current password', funct
     $this->actingAs($user)
         ->put('/user/password', [
             'current_password' => 'old-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'Valid-Pass-123!',
+            'password_confirmation' => 'Valid-Pass-123!',
         ])
         ->assertRedirect()
         ->assertSessionHas('status', 'password-updated');
 
-    expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('Valid-Pass-123!', $user->fresh()->password))->toBeTrue();
 });
 
 test('an incorrect current password does not update the password', function () {

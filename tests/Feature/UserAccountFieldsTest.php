@@ -12,8 +12,8 @@ function registrationData(array $overrides = []): array
         'first_name' => 'Test',
         'last_name' => 'User',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Valid-Pass-123!',
+        'password_confirmation' => 'Valid-Pass-123!',
         ...$overrides,
     ];
 }

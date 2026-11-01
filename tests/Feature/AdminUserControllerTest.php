@@ -157,8 +157,8 @@ test('an admin can create a user', function () {
             'email' => 'new.person@example.com',
             'phone_number' => null,
             'timezone' => 'America/Detroit',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Valid-Pass-123!',
+            'password_confirmation' => 'Valid-Pass-123!',
             'is_admin' => true,
             'email_verified' => true,
         ])
