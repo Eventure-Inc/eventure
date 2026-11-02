@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import PasswordRequirements from '@/components/PasswordRequirements.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { update } from '@/routes/password';
 import { Form, Head } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 const props = defineProps<{
     token: string;
     email: string;
 }>();
+
+const password = ref('');
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
@@ -50,6 +54,7 @@ const inputClasses =
                 >
                 <input
                     id="password"
+                    v-model="password"
                     type="password"
                     name="password"
                     required
@@ -61,6 +66,7 @@ const inputClasses =
                 <p v-if="errors.password" class="mt-1 text-xs text-red-400">
                     {{ errors.password }}
                 </p>
+                <PasswordRequirements :password="password" />
             </div>
 
             <div>

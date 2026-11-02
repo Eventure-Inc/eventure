@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import PasswordRequirements from '@/components/PasswordRequirements.vue';
 import { destroy } from '@/routes/profile';
 import { update as updatePassword } from '@/routes/user-password';
 import { update } from '@/routes/user-profile-information';
@@ -23,6 +24,8 @@ function supportedTimezones(): string[] {
 
 const timezone = ref(user.timezone);
 const timezones = supportedTimezones();
+
+const newPassword = ref('');
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
@@ -252,6 +255,7 @@ function deleteAccount() {
                     v-bind="updatePassword.form()"
                     error-bag="updatePassword"
                     reset-on-success
+                    @success="newPassword = ''"
                     #default="{ errors, processing }"
                     class="flex flex-col gap-4"
                 >
@@ -285,6 +289,7 @@ function deleteAccount() {
                         >
                         <input
                             id="new_password"
+                            v-model="newPassword"
                             type="password"
                             name="password"
                             required
@@ -297,6 +302,7 @@ function deleteAccount() {
                         >
                             {{ errors.password }}
                         </p>
+                        <PasswordRequirements :password="newPassword" />
                     </div>
 
                     <div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import PasswordRequirements from '@/components/PasswordRequirements.vue';
 import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
@@ -15,6 +16,8 @@ const props = defineProps<{
 }>();
 
 const isEmailLocked = computed(() => props.referral?.kind === 'email_invite');
+const email = ref(isEmailLocked.value ? (props.referral?.email ?? '') : '');
+const password = ref('');
 
 function detectTimezone(): string {
     try {
@@ -121,7 +124,7 @@ const emailInputClasses = computed(() =>
                     required
                     autocomplete="username"
                     placeholder="name@example.com"
-                    :value="isEmailLocked ? props.referral?.email : undefined"
+                    v-model="email"
                     :readonly="isEmailLocked"
                     :class="emailInputClasses"
                 />
@@ -159,6 +162,7 @@ const emailInputClasses = computed(() =>
                 >
                 <input
                     id="password"
+                    v-model="password"
                     type="password"
                     name="password"
                     required
@@ -169,6 +173,7 @@ const emailInputClasses = computed(() =>
                 <p v-if="errors.password" class="mt-1 text-xs text-red-400">
                     {{ errors.password }}
                 </p>
+                <PasswordRequirements :password="password" />
             </div>
 
             <div>

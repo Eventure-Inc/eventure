@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import PasswordRequirements from '@/components/PasswordRequirements.vue';
 import {
     destroy as adminUserDestroy,
     index as adminUsersIndex,
@@ -647,6 +648,9 @@ const table = useTable({
                                 >
                                     {{ userForm.errors.password }}
                                 </p>
+                                <PasswordRequirements
+                                    :password="userForm.password"
+                                />
                             </div>
 
                             <div>
