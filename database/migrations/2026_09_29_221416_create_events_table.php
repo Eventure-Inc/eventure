@@ -19,6 +19,8 @@ return new class extends Migration
             $table->string('location');
             $table->string('place_id')->nullable();
             $table->string('formatted_address')->nullable();
+            $table->string('cover_image_path')->nullable();
+            $table->string('cover_preset')->nullable();
             $table->timestamp('starts_at');
             $table->timestamp('ends_at');
             $table->unsignedInteger('capacity')->nullable();

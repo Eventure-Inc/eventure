@@ -280,3 +280,19 @@ test('a non-host invitee does not see the roster, even if explicitly requested',
             ->reloadOnly('invitees', fn (Assert $page) => $page->has('invitees', 0))
             ->reloadOnly('inviteableConnections', fn (Assert $page) => $page->has('inviteableConnections', 0)));
 });
+
+test('anyone who can view an event can load everyone going, beyond the six previewed', function () {
+    $event = Event::factory()->create();
+    EventInvitation::factory()->going()->count(8)->create(['event_id' => $event->id]);
+    $declined = EventInvitation::factory()->declined()->create(['event_id' => $event->id]);
+    $viewer = EventInvitation::factory()->create(['event_id' => $event->id])->user;
+
+    $this->actingAs($viewer)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('attendees', 6)
+            ->missing('everyoneGoing')
+            ->reloadOnly('everyoneGoing', fn (Assert $page) => $page
+                ->has('everyoneGoing', 8)
+                ->where('everyoneGoing', fn ($people) => ! collect($people)->pluck('id')->contains($declined->user_id))));
+});

@@ -10,8 +10,11 @@ use App\Notifications\WaitlistPromotedNotification;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UpdateEvent
@@ -39,6 +42,8 @@ class UpdateEvent
             'location' => ['required', 'string', 'max:255'],
             'place_id' => ['nullable', 'string', 'max:255'],
             'formatted_address' => ['nullable', 'string', 'max:255'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'cover_preset' => ['nullable', Rule::in(array_keys(Event::COVER_PRESETS))],
             'starts_at' => [
                 'required',
                 'date',
@@ -58,10 +63,24 @@ class UpdateEvent
             'reminder_offset' => ['required', 'integer', 'min:0'],
         ])->validate();
 
-        /** @var array{0: Event, 1: bool, 2: Collection<int, EventInvitation>, 3: Collection<int, EventInvitation>} $result */
-        $result = DB::transaction(function () use ($event, $validated): array {
+        $coverImage = $validated['cover_image'] ?? null;
+        $coverImagePath = $coverImage instanceof UploadedFile
+            ? $coverImage->store('event-covers', 'public')
+            : null;
+
+        /** @var array{0: Event, 1: bool, 2: Collection<int, EventInvitation>, 3: Collection<int, EventInvitation>, 4: string|null} $result */
+        $result = DB::transaction(function () use ($event, $validated, $coverImagePath): array {
             $event = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
             $host = $event->host;
+            $replacedCoverPath = null;
+
+            if ($coverImagePath || ($validated['cover_preset'] ?? null) !== null) {
+                $replacedCoverPath = $event->cover_image_path;
+                $event->fill([
+                    'cover_image_path' => $coverImagePath ?: null,
+                    'cover_preset' => $coverImagePath ? null : $validated['cover_preset'],
+                ]);
+            }
 
             $event->fill([
                 'name' => $validated['name'],
@@ -115,10 +134,14 @@ class UpdateEvent
                 }
             }
 
-            return [$event, $detailsChanged, $demoted, $promoted];
+            return [$event, $detailsChanged, $demoted, $promoted, $replacedCoverPath];
         });
 
-        [$event, $detailsChanged, $demoted, $promoted] = $result;
+        [$event, $detailsChanged, $demoted, $promoted, $replacedCoverPath] = $result;
+
+        if ($replacedCoverPath !== null) {
+            Storage::disk('public')->delete($replacedCoverPath);
+        }
 
         if ($detailsChanged) {
             SendEventUpdatedNotifications::dispatch($event->id, $event->details_updated_at)

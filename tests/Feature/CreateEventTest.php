@@ -6,7 +6,9 @@ use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
 use App\Notifications\EventInvitationNotification;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -107,3 +109,73 @@ test('start and end times are read in the host timezone and stored in UTC', func
 
     expect($event->fresh()->starts_at->format('Y-m-d H:i'))->toBe('2027-01-16 00:00');
 });
+
+test('a host can upload a cover photo for a new event', function () {
+    Notification::fake();
+    Storage::fake('public');
+
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    $this->actingAs($host)->post(route('events.store'), eventInput([
+        'invitee_ids' => [$friend->id],
+        'cover_image' => UploadedFile::fake()->create('party.jpg', 100, 'image/jpeg'),
+        'cover_preset' => 'sports',
+    ]))->assertSessionHasNoErrors();
+
+    $event = Event::sole();
+
+    Storage::disk('public')->assertExists($event->cover_image_path);
+    expect($event->coverUrl())->toBe(Storage::disk('public')->url($event->cover_image_path))
+        ->and($event->cover_preset)->toBeNull();
+});
+
+test('a host can choose a preset cover for a new event', function () {
+    Notification::fake();
+
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    $event = app(CreateEvent::class)->create($host, eventInput([
+        'invitee_ids' => [$friend->id],
+        'cover_preset' => 'sports',
+    ]));
+
+    expect($event->coverUrl())->toEndWith('/images/event-covers/sports.jpg');
+});
+
+test('an event without a chosen cover gets the default picture', function () {
+    Notification::fake();
+
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    $event = app(CreateEvent::class)->create($host, eventInput(['invitee_ids' => [$friend->id]]));
+
+    expect($event->coverUrl())->toEndWith('/images/event-covers/'.Event::DEFAULT_COVER_PRESET.'.jpg');
+});
+
+test('a cover must be a real image or a known preset', function (array $coverInput, string $errorField) {
+    Notification::fake();
+    Storage::fake('public');
+
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    $this->actingAs($host)->post(route('events.store'), eventInput([
+        'invitee_ids' => [$friend->id],
+        ...$coverInput,
+    ]))->assertSessionHasErrors($errorField);
+
+    expect(Event::count())->toBe(0);
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+})->with([
+    'a non-image upload' => fn () => [['cover_image' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf')], 'cover_image'],
+    'an svg upload' => fn () => [['cover_image' => UploadedFile::fake()->create('logo.svg', 10, 'image/svg+xml')], 'cover_image'],
+    'an oversized upload' => fn () => [['cover_image' => UploadedFile::fake()->create('big.jpg', 6000, 'image/jpeg')], 'cover_image'],
+    'an unknown preset' => fn () => [['cover_preset' => 'nope'], 'cover_preset'],
+]);

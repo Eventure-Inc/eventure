@@ -42,6 +42,8 @@ class HomeController extends Controller
                 ])
                 ->values(),
 
+            'coverPresets' => Event::coverPresetOptions(),
+
             'upcomingEvents' => fn () => $this->activeEvents()
                 ->where(fn (Builder $query) => $query
                     ->where('host_id', $user->id)
@@ -149,6 +151,7 @@ class HomeController extends Controller
             'id' => $event->id,
             'name' => $event->name,
             'location' => $event->location,
+            'coverUrl' => $event->coverUrl(),
             'startsAt' => $event->starts_at->setTimezone($user->timezone)->format('D, M j · g:i a'),
             'hostName' => $event->host->first_name.' '.substr($event->host->last_name, 0, 1).'.',
             'goingCount' => $event->going_count,

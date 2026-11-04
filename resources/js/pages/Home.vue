@@ -4,17 +4,8 @@ import EventCard from '@/components/EventCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { eventBadges } from '@/lib/eventBadges';
 import { home } from '@/routes';
-import { show as showEvent } from '@/routes/events';
 import invitation from '@/routes/events/invitation';
-import {
-    Form,
-    Head,
-    Link,
-    router,
-    useForm,
-    usePage,
-    usePoll,
-} from '@inertiajs/vue3';
+import { Form, Head, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import type { EventCardData, HomePageProps } from '@/types';
 
@@ -131,6 +122,7 @@ function fetchCancelled(pageNumber: number) {
     <CreateEventModal
         v-if="creatingEvent"
         :connections="inviteableConnections"
+        :cover-presets="coverPresets"
         @close="creatingEvent = false"
     />
 
@@ -201,7 +193,7 @@ function fetchCancelled(pageNumber: number) {
                     >
                         No upcoming events yet.
                     </div>
-                    <div v-else class="space-y-3">
+                    <div v-else class="space-y-4">
                         <EventCard
                             v-for="event in props.upcomingEvents"
                             :key="event.id"
@@ -209,7 +201,7 @@ function fetchCancelled(pageNumber: number) {
                         >
                             <template #badge>
                                 <span
-                                    class="shrink-0 rounded-md px-2 py-0.5 text-xs"
+                                    class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
                                     :class="eventBadges[event.role].classes"
                                 >
                                     {{ eventBadges[event.role].label }}
@@ -221,7 +213,7 @@ function fetchCancelled(pageNumber: number) {
                                 </span>
                             </template>
                             <p
-                                class="mt-3 flex items-center justify-between border-t border-neutral-800 pt-3 text-sm text-neutral-500"
+                                class="mt-4 flex items-center justify-between border-t border-card-border pt-4 text-sm text-card-muted"
                             >
                                 <span
                                     >{{ event.hostName }} ·
@@ -230,7 +222,7 @@ function fetchCancelled(pageNumber: number) {
                                 <button
                                     v-if="event.role !== 'hosting'"
                                     type="button"
-                                    class="shrink-0 text-sm text-neutral-400 hover:text-neutral-200"
+                                    class="shrink-0 text-sm font-semibold text-card-accent hover:text-card-accent-hover"
                                     @click="confirmLeave(event.id)"
                                 >
                                     Leave event
@@ -254,7 +246,7 @@ function fetchCancelled(pageNumber: number) {
                         >
                             No past events.
                         </div>
-                        <div v-else class="space-y-3">
+                        <div v-else class="space-y-4">
                             <EventCard
                                 v-for="event in pastEvents.data"
                                 :key="event.id"
@@ -262,7 +254,7 @@ function fetchCancelled(pageNumber: number) {
                             >
                                 <template #badge>
                                     <span
-                                        class="shrink-0 rounded-md px-2 py-0.5 text-xs"
+                                        class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
                                         :class="eventBadges[event.role].classes"
                                     >
                                         {{ eventBadges[event.role].label }}
@@ -274,7 +266,7 @@ function fetchCancelled(pageNumber: number) {
                                     </span>
                                 </template>
                                 <p
-                                    class="mt-3 border-t border-neutral-800 pt-3 text-sm text-neutral-500"
+                                    class="mt-4 border-t border-card-border pt-4 text-sm text-card-muted"
                                 >
                                     {{ event.hostName }} ·
                                     {{ attendance(event) }}
@@ -326,7 +318,7 @@ function fetchCancelled(pageNumber: number) {
                         >
                             No canceled events.
                         </div>
-                        <div v-else class="space-y-3">
+                        <div v-else class="space-y-4">
                             <EventCard
                                 v-for="event in cancelledEvents.data"
                                 :key="event.id"
@@ -334,14 +326,14 @@ function fetchCancelled(pageNumber: number) {
                             >
                                 <template #badge>
                                     <span
-                                        class="shrink-0 rounded-md px-2 py-0.5 text-xs"
+                                        class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
                                         :class="eventBadges[event.role].classes"
                                     >
                                         {{ eventBadges[event.role].label }}
                                     </span>
                                 </template>
                                 <p
-                                    class="mt-3 border-t border-neutral-800 pt-3 text-sm text-neutral-500"
+                                    class="mt-4 border-t border-card-border pt-4 text-sm text-card-muted"
                                 >
                                     {{ event.hostName }} ·
                                     {{ attendance(event) }}
@@ -404,28 +396,19 @@ function fetchCancelled(pageNumber: number) {
                 >
                     No invitations awaiting your reply.
                 </div>
-                <div v-else class="space-y-3">
-                    <div
+                <div v-else class="space-y-4">
+                    <EventCard
                         v-for="event in props.awaitingReply"
                         :key="event.id"
-                        class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
+                        :event="event"
+                        hide-location
                     >
-                        <h3 class="font-medium text-white">
-                            <Link
-                                :href="showEvent(event.id)"
-                                class="hover:underline"
-                                >{{ event.name }}</Link
-                            >
-                        </h3>
-                        <p class="mt-1 text-sm text-neutral-300">
-                            {{ event.startsAt }}
-                        </p>
-                        <p class="text-sm text-neutral-500">
+                        <p
+                            class="mt-4 border-t border-card-border pt-4 text-sm text-card-muted"
+                        >
                             {{ event.hostName }} · {{ attendance(event) }}
                         </p>
-                        <div
-                            class="mt-3 flex gap-2 border-t border-neutral-800 pt-3"
-                        >
+                        <div class="mt-4 flex gap-2">
                             <Form
                                 v-bind="invitation.accept.form(event.id)"
                                 #default="{ processing }"
@@ -433,7 +416,7 @@ function fetchCancelled(pageNumber: number) {
                                 <button
                                     type="submit"
                                     :disabled="processing"
-                                    class="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-60"
+                                    class="rounded-lg bg-card-accent px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-card-accent-hover disabled:opacity-60"
                                 >
                                     Accept
                                 </button>
@@ -445,13 +428,13 @@ function fetchCancelled(pageNumber: number) {
                                 <button
                                     type="submit"
                                     :disabled="processing"
-                                    class="px-2 py-1.5 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-60"
+                                    class="rounded-lg border border-card-border px-4 py-2 text-sm font-semibold transition-colors hover:bg-card-tile disabled:opacity-60"
                                 >
                                     Decline
                                 </button>
                             </Form>
                         </div>
-                    </div>
+                    </EventCard>
                 </div>
             </section>
         </div>
