@@ -125,6 +125,7 @@ class DatabaseSeeder extends Seeder
         Message::factory()->create(['event_id' => $gameNight->id, 'user_id' => $omar->id, 'body' => "I'll bring Catan."]);
         Message::factory()->system()->create(['event_id' => $gameNight->id, 'body' => 'Grace is going.']);
 
+        $this->call(DemoEventsSeeder::class);
         $this->call(FakeUserSeeder::class);
     }
 }
