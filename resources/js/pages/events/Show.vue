@@ -120,6 +120,22 @@ const mapsUrl = computed(() => {
     return `https://www.google.com/maps/search/?${params}`;
 });
 
+const addressRepeatsLocation = computed(() => {
+    const { formattedAddress, location } = props.event;
+
+    return formattedAddress?.startsWith(location) ?? false;
+});
+
+const locationTitle = computed(() =>
+    addressRepeatsLocation.value
+        ? props.event.formattedAddress
+        : props.event.location,
+);
+
+const locationSubtitle = computed(() =>
+    addressRepeatsLocation.value ? null : props.event.formattedAddress,
+);
+
 function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, {
         weekday: 'long',
@@ -531,8 +547,15 @@ function postMessage() {
                             <p
                                 class="text-lg leading-snug font-semibold break-words text-white"
                             >
-                                {{ event.location }}
+                                {{ locationTitle }}
                             </p>
+                            <p
+                                v-if="locationSubtitle"
+                                class="mt-0.5 text-sm break-words text-neutral-400"
+                            >
+                                {{ locationSubtitle }}
+                            </p>
+
                             <a
                                 :href="mapsUrl"
                                 target="_blank"

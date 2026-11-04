@@ -27,6 +27,21 @@ test('only the host can update an event', function () {
         ->assertForbidden();
 });
 
+test('a host can change the event to a place chosen from the location autocomplete', function () {
+    $event = Event::factory()->create(['location' => '2120 Kentucky Ave']);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, [
+            'place_id' => 'ChIJE33pupCBI4gRdasOUgrLnMg',
+            'formatted_address' => '2120 Kentucky Ave, Flint, MI 48506, USA',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($event->fresh())
+        ->place_id->toBe('ChIJE33pupCBI4gRdasOUgrLnMg')
+        ->formatted_address->toBe('2120 Kentucky Ave, Flint, MI 48506, USA');
+});
+
 test('a host can switch to an uploaded cover without emailing attendees', function () {
     Bus::fake();
     Storage::fake('public');
