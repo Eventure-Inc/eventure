@@ -31,6 +31,19 @@ const props = defineProps<EventShowPageProps>();
 const page = usePage<EventShowPageProps>();
 const invitees = computed(() => page.props.invitees);
 const inviteableConnections = computed(() => page.props.inviteableConnections);
+const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+
+const directionsUrl = computed(() =>
+    props.event.placeId && props.event.location
+        ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(props.event.location)}`
+        : '',
+);
+
+const mapUrl = computed(() =>
+    props.event.placeId && props.event.location && googleMapsApiKey
+        ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(googleMapsApiKey)}&q=${encodeURIComponent(props.event.location)}`
+        : '',
+);
 
 function formatDateRange(startIso: string, endIso: string): string {
     const start = new Date(startIso);
@@ -316,11 +329,59 @@ function postMessage() {
                         <p class="text-sm text-neutral-200">
                             {{ formatDateRange(event.startsAt, event.endsAt) }}
                         </p>
-                        <p
-                            class="mt-2 border-t border-neutral-800 pt-2 text-sm text-neutral-200"
+                        <div
+                            v-if="event.location"
+                            class="mt-2 border-t border-neutral-800 pt-2"
                         >
-                            {{ event.location }}
-                        </p>
+                            <div
+                                v-if="mapUrl"
+                                class="grid gap-3 sm:grid-cols-5 sm:items-stretch"
+                            >
+                                <iframe
+                                    :src="mapUrl"
+                                    class="h-40 w-full rounded-lg border-0 sm:col-span-3"
+                                    loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    allowfullscreen
+                                    title="Event location map"
+                                />
+
+                                <div
+                                    class="flex flex-col justify-center sm:col-span-2"
+                                >
+                                    <p
+                                        class="text-sm font-medium text-neutral-200"
+                                    >
+                                        {{ event.location }}
+                                    </p>
+
+                                    <p
+                                        v-if="
+                                            event.formattedAddress &&
+                                            event.formattedAddress !==
+                                                event.location
+                                        "
+                                        class="mt-1 text-sm text-neutral-400"
+                                    >
+                                        {{ event.formattedAddress }}
+                                    </p>
+
+                                    <a
+                                        v-if="directionsUrl"
+                                        :href="directionsUrl"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="mt-3 text-sm text-blue-400 hover:text-blue-300"
+                                    >
+                                        Get Directions ↗
+                                    </a>
+                                </div>
+                            </div>
+
+                            <p v-else class="text-sm text-neutral-200">
+                                {{ event.location }}
+                            </p>
+                        </div>
                     </div>
 
                     <p
