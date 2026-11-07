@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Notifications\EventCapacityReducedNotification;
 use App\Notifications\EventUpdatedNotification;
 use App\Notifications\WaitlistPromotedNotification;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 test('guests are sent to the login page', function () {
     $event = Event::factory()->create();
@@ -23,6 +25,87 @@ test('only the host can update an event', function () {
     $this->actingAs($outsider)
         ->patch("/events/{$event->id}", validEventPayload())
         ->assertForbidden();
+});
+
+test('a host can change the event to a place chosen from the location autocomplete', function () {
+    $event = Event::factory()->create(['location' => '2120 Kentucky Ave']);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, [
+            'place_id' => 'ChIJE33pupCBI4gRdasOUgrLnMg',
+            'formatted_address' => '2120 Kentucky Ave, Flint, MI 48506, USA',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($event->fresh())
+        ->place_id->toBe('ChIJE33pupCBI4gRdasOUgrLnMg')
+        ->formatted_address->toBe('2120 Kentucky Ave, Flint, MI 48506, USA');
+});
+
+test('a host can switch to an uploaded cover without emailing attendees', function () {
+    Bus::fake();
+    Storage::fake('public');
+
+    $event = Event::factory()->create(['cover_preset' => 'sports']);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, [
+            'cover_image' => UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg'),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $event->refresh();
+
+    expect($event->cover_preset)->toBeNull();
+    Storage::disk('public')->assertExists($event->cover_image_path);
+    Bus::assertNotDispatched(SendEventUpdatedNotifications::class);
+});
+
+test('uploading a new cover removes the one it replaces', function () {
+    Storage::fake('public');
+
+    $oldPath = UploadedFile::fake()->create('old.jpg', 100, 'image/jpeg')->store('event-covers', 'public');
+    $event = Event::factory()->create(['cover_image_path' => $oldPath]);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, [
+            'cover_image' => UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg'),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    Storage::disk('public')->assertMissing($oldPath);
+    Storage::disk('public')->assertExists($event->fresh()->cover_image_path);
+});
+
+test('choosing a preset replaces an uploaded cover', function () {
+    Storage::fake('public');
+
+    $oldPath = UploadedFile::fake()->create('old.jpg', 100, 'image/jpeg')->store('event-covers', 'public');
+    $event = Event::factory()->create(['cover_image_path' => $oldPath]);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, ['cover_preset' => 'party']))
+        ->assertSessionHasNoErrors();
+
+    $event->refresh();
+
+    expect($event->cover_image_path)->toBeNull()
+        ->and($event->coverUrl())->toEndWith('/images/event-covers/party.jpg');
+    Storage::disk('public')->assertMissing($oldPath);
+});
+
+test('saving other changes keeps the current cover', function () {
+    Storage::fake('public');
+
+    $path = UploadedFile::fake()->create('keep.jpg', 100, 'image/jpeg')->store('event-covers', 'public');
+    $event = Event::factory()->create(['cover_image_path' => $path]);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, ['name' => 'Renamed', 'cover_preset' => null]))
+        ->assertSessionHasNoErrors();
+
+    expect($event->fresh()->cover_image_path)->toBe($path);
+    Storage::disk('public')->assertExists($path);
 });
 
 test('an event cannot be updated after it has ended', function () {
@@ -284,6 +367,23 @@ test('raising capacity to unlimited promotes the entire waitlist', function () {
     Notification::assertSentTo($first, WaitlistPromotedNotification::class);
     Notification::assertSentTo($second, WaitlistPromotedNotification::class);
 });
+
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function currentEventPayload(Event $event, array $overrides = []): array
+{
+    return array_merge([
+        'name' => $event->name,
+        'description' => $event->description,
+        'location' => $event->location,
+        'starts_at' => $event->starts_at->setTimezone($event->host->timezone)->format('Y-m-d H:i:s'),
+        'ends_at' => $event->ends_at->setTimezone($event->host->timezone)->format('Y-m-d H:i:s'),
+        'capacity' => $event->capacity,
+        'reminder_offset' => $event->reminder_offset,
+    ], $overrides);
+}
 
 /**
  * @param  array<string, mixed>  $overrides

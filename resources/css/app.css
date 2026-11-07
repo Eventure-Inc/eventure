@@ -11,6 +11,14 @@
         'Noto Color Emoji';
     --color-brand: #0f6e56;
     --color-brand-hover: #0c5c48;
+    --color-card-ink: #151d18;
+    --color-card-muted: #465c50;
+    --color-card-border: #dbebe2;
+    --color-card-tile: #e5f5ec;
+    --color-card-accent: #b0562d;
+    --color-card-accent-hover: #984a26;
+    --shadow-card:
+        0 1px 2px rgb(21 29 24 / 0.04), 0 12px 28px -22px rgb(21 29 24 / 0.3);
 }
 
 html {

@@ -5,8 +5,15 @@ export type InviteableConnection = {
     displayName: string | null;
 };
 
+export type EventCoverPreset = {
+    key: string;
+    label: string;
+    url: string;
+};
+
 export type HomePageProps = {
     inviteableConnections: InviteableConnection[];
+    coverPresets: EventCoverPreset[];
     status: string | null;
     upcomingEvents: EventCardData[];
     awaitingReply: EventCardData[];
@@ -18,6 +25,7 @@ export type EventCardData = {
     id: number;
     name: string;
     location: string;
+    coverUrl: string;
     startsAt: string;
     hostName: string;
     goingCount: number;
@@ -42,6 +50,8 @@ export type EventDetail = {
     location: string;
     placeId: string | null;
     formattedAddress: string | null;
+    coverUrl: string;
+    coverPreset: string | null;
     startsAt: string;
     endsAt: string;
     capacity: number | null;
@@ -95,8 +105,10 @@ export type EventMessage = {
 
 export type EventShowPageProps = {
     event: EventDetail;
+    coverPresets: EventCoverPreset[];
     invitation: EventDetailInvitation | null;
     attendees: EventAttendee[];
+    everyoneGoing?: EventAttendee[];
     messages: EventMessage[];
     invitees?: EventInviteeRow[];
     inviteableConnections?: InviteableConnection[];

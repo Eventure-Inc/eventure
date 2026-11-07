@@ -40,6 +40,29 @@ test('a verified user can create an event and invite a connection', function () 
     expect(Event::first()->invitees->first()->is($friend))->toBeTrue();
 });
 
+test('the place chosen from the location autocomplete is saved with the event', function () {
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    $this->actingAs($host)
+        ->post('/events', [
+            'name' => 'Board game night',
+            'location' => '2120 Kentucky Ave',
+            'place_id' => 'ChIJE33pupCBI4gRdasOUgrLnMg',
+            'formatted_address' => '2120 Kentucky Ave, Flint, MI 48506, USA',
+            'starts_at' => now()->addWeek()->format('Y-m-d H:i'),
+            'ends_at' => now()->addWeek()->addHours(3)->format('Y-m-d H:i'),
+            'reminder_offset' => 60,
+            'invitee_ids' => [$friend->id],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Event::first())
+        ->place_id->toBe('ChIJE33pupCBI4gRdasOUgrLnMg')
+        ->formatted_address->toBe('2120 Kentucky Ave, Flint, MI 48506, USA');
+});
+
 test('invalid input is sent back with errors', function () {
     $host = User::factory()->create();
 
@@ -279,4 +302,20 @@ test('a non-host invitee does not see the roster, even if explicitly requested',
         ->assertInertia(fn (Assert $page) => $page
             ->reloadOnly('invitees', fn (Assert $page) => $page->has('invitees', 0))
             ->reloadOnly('inviteableConnections', fn (Assert $page) => $page->has('inviteableConnections', 0)));
+});
+
+test('anyone who can view an event can load everyone going, beyond the six previewed', function () {
+    $event = Event::factory()->create();
+    EventInvitation::factory()->going()->count(8)->create(['event_id' => $event->id]);
+    $declined = EventInvitation::factory()->declined()->create(['event_id' => $event->id]);
+    $viewer = EventInvitation::factory()->create(['event_id' => $event->id])->user;
+
+    $this->actingAs($viewer)
+        ->get("/events/{$event->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('attendees', 6)
+            ->missing('everyoneGoing')
+            ->reloadOnly('everyoneGoing', fn (Assert $page) => $page
+                ->has('everyoneGoing', 8)
+                ->where('everyoneGoing', fn ($people) => ! collect($people)->pluck('id')->contains($declined->user_id))));
 });

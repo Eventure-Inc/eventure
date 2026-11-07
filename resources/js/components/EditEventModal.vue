@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { update } from '@/routes/events';
-import type { EventDetail } from '@/types';
+import type { EventCoverPreset, EventDetail } from '@/types';
 import { useForm } from '@inertiajs/vue3';
+import EventCoverPicker from '@/components/EventCoverPicker.vue';
 import PlaceAutocomplete from '@/components/PlaceAutocomplete.vue';
 
 const props = defineProps<{
     event: EventDetail;
+    coverPresets: EventCoverPreset[];
 }>();
 
 const emit = defineEmits<{
@@ -36,6 +38,8 @@ const form = useForm({
     location: props.event.location,
     place_id: props.event.placeId ?? '',
     formatted_address: props.event.formattedAddress ?? '',
+    cover_image: null as File | null,
+    cover_preset: props.event.coverPreset ?? '',
     date: datePart(props.event.startsAt),
     start_time: timePart(props.event.startsAt),
     end_time: timePart(props.event.endsAt),
@@ -47,12 +51,16 @@ const form = useForm({
 });
 
 function submit() {
+    // PHP only parses uploaded files on POST, so the update is sent as a
+    // POST that Laravel treats as a PATCH.
     form.transform((data) => ({
         ...data,
+        _method: 'patch',
         starts_at: `${data.date} ${data.start_time}`,
         ends_at: `${data.date} ${data.end_time}`,
         capacity: data.limit_capacity ? data.capacity : null,
-    })).patch(update.url(props.event.id), {
+    })).post(update.url(props.event.id), {
+        forceFormData: true,
         preserveScroll: true,
         onSuccess: () => emit('close'),
     });
@@ -66,6 +74,14 @@ function submit() {
     >
         <form class="my-8 w-full max-w-2xl space-y-3" @submit.prevent="submit">
             <h2 class="text-xl font-semibold text-white">Edit event</h2>
+
+            <EventCoverPicker
+                v-model:file="form.cover_image"
+                v-model:preset="form.cover_preset"
+                :presets="coverPresets"
+                :current-url="event.coverUrl"
+                :error="form.errors.cover_image"
+            />
 
             <section
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"

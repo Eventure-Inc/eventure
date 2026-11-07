@@ -40,6 +40,8 @@ class EventController extends Controller
             'capacity',
             'reminder_offset',
             'invitee_ids',
+            'cover_image',
+            'cover_preset',
         ]));
 
         return back()->with('status', 'Event created and invitations sent.');
@@ -62,6 +64,8 @@ class EventController extends Controller
             'ends_at',
             'capacity',
             'reminder_offset',
+            'cover_image',
+            'cover_preset',
         ]));
 
         return back()->with('status', 'Event updated.');
@@ -128,6 +132,12 @@ class EventController extends Controller
             ->reverse()
             ->values();
 
+        $presentAttendee = fn (EventInvitation $invitation) => [
+            'id' => $invitation->user->id,
+            'firstName' => $invitation->user->first_name,
+            'lastName' => $invitation->user->last_name,
+        ];
+
         return Inertia::render('events/Show', [
             'event' => [
                 'id' => $event->id,
@@ -136,6 +146,8 @@ class EventController extends Controller
                 'location' => $event->location,
                 'placeId' => $event->place_id,
                 'formattedAddress' => $event->formatted_address,
+                'coverUrl' => $event->coverUrl(),
+                'coverPreset' => $event->cover_preset,
                 'startsAt' => $event->starts_at->setTimezone($user->timezone)->toIso8601String(),
                 'endsAt' => $event->ends_at->setTimezone($user->timezone)->toIso8601String(),
                 'capacity' => $event->capacity,
@@ -148,6 +160,7 @@ class EventController extends Controller
                 'canChat' => Gate::allows('chat', $event),
                 'canManage' => Gate::allows('update', $event),
             ],
+            'coverPresets' => Event::coverPresetOptions(),
             'invitation' => $invitation ? [
                 'status' => $invitation->status,
                 'position' => $invitation->position,
@@ -155,11 +168,13 @@ class EventController extends Controller
                 'canRespond' => Gate::allows('respond', $invitation),
                 'canWithdraw' => Gate::allows('withdraw', $invitation),
             ] : null,
-            'attendees' => $attendees->map(fn (EventInvitation $invitation) => [
-                'id' => $invitation->user->id,
-                'firstName' => $invitation->user->first_name,
-                'lastName' => $invitation->user->last_name,
-            ]),
+            'attendees' => $attendees->map($presentAttendee),
+            'everyoneGoing' => Inertia::optional(fn () => $event->invitations()
+                ->where('status', EventInvitation::STATUS_GOING)
+                ->with('user')
+                ->orderBy('responded_at')
+                ->get()
+                ->map($presentAttendee)),
             'messages' => $messages->map(fn (Message $message) => $message->toChatArray()),
 
             'invitees' => Inertia::optional(fn () => $event->host_id !== $user->id ? [] : $event->invitations()

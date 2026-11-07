@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { initials } from '@/lib/utils';
 import { store } from '@/routes/events';
-import type { InviteableConnection } from '@/types';
+import type { EventCoverPreset, InviteableConnection } from '@/types';
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { index as peopleIndex } from '@/routes/people';
+import EventCoverPicker from '@/components/EventCoverPicker.vue';
 import PlaceAutocomplete from '@/components/PlaceAutocomplete.vue';
 
 const props = defineProps<{
     connections: InviteableConnection[];
+    coverPresets: EventCoverPreset[];
 }>();
 
 const emit = defineEmits<{
@@ -31,6 +33,8 @@ const form = useForm({
     location: '',
     place_id: '',
     formatted_address: '',
+    cover_image: null as File | null,
+    cover_preset: props.coverPresets[0]?.key ?? '',
     date: '',
     start_time: '',
     end_time: '',
@@ -80,6 +84,13 @@ function submit() {
     >
         <form class="my-8 w-full max-w-2xl space-y-3" @submit.prevent="submit">
             <h2 class="text-xl font-semibold text-white">New event</h2>
+
+            <EventCoverPicker
+                v-model:file="form.cover_image"
+                v-model:preset="form.cover_preset"
+                :presets="coverPresets"
+                :error="form.errors.cover_image"
+            />
 
             <section
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"

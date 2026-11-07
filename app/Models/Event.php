@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $location
  * @property string|null $place_id
  * @property string|null $formatted_address
+ * @property string|null $cover_image_path
+ * @property string|null $cover_preset
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable $ends_at
  * @property int|null $capacity
@@ -34,11 +37,62 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['host_id', 'name', 'description', 'location', 'place_id', 'formatted_address', 'starts_at', 'ends_at', 'capacity', 'reminder_offset', 'cancelled_at'])]
+#[Fillable(['host_id', 'name', 'description', 'location', 'place_id', 'formatted_address', 'cover_image_path', 'cover_preset', 'starts_at', 'ends_at', 'capacity', 'reminder_offset', 'cancelled_at'])]
 class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
     use HasFactory;
+
+    /**
+     * The ready-made cover photos in public/images/event-covers, by key.
+     *
+     * @var array<string, string>
+     */
+    public const array COVER_PRESETS = [
+        'gathering' => 'Get-together',
+        'dinner' => 'Food & drinks',
+        'party' => 'Party',
+        'concert' => 'Live music',
+        'sports' => 'Sports',
+        'meeting' => 'Meeting',
+    ];
+
+    /**
+     * The cover used when a host neither uploads a photo nor picks a preset.
+     */
+    public const string DEFAULT_COVER_PRESET = 'gathering';
+
+    /**
+     * The presets a host can choose from when creating an event.
+     *
+     * @return list<array{key: string, label: string, url: string}>
+     */
+    public static function coverPresetOptions(): array
+    {
+        return array_map(
+            fn (string $key, string $label) => ['key' => $key, 'label' => $label, 'url' => self::coverPresetUrl($key)],
+            array_keys(self::COVER_PRESETS),
+            self::COVER_PRESETS,
+        );
+    }
+
+    /**
+     * The picture to show for this event: its uploaded photo, else its
+     * chosen preset, else the default preset.
+     */
+    public function coverUrl(): string
+    {
+        if ($this->cover_image_path !== null) {
+            return Storage::disk('public')->url($this->cover_image_path);
+        }
+
+        return self::coverPresetUrl($this->cover_preset ?? self::DEFAULT_COVER_PRESET);
+    }
+
+    private static function coverPresetUrl(string $key): string
+    {
+        return asset("images/event-covers/{$key}.jpg");
+    }
 
     /**
      * Get the attributes that should be cast.
