@@ -106,18 +106,35 @@ function isContinuation(index: number): boolean {
     );
 }
 
-const mapsUrl = computed(() => {
-    const { formattedAddress, location, placeId } = props.event;
-    const params = new URLSearchParams({
-        api: '1',
-        query: formattedAddress ?? location,
-    });
+const mapEmbedUrl = computed(() => {
+    const { placeId } = props.event;
 
-    if (placeId) {
-        params.set('query_place_id', placeId);
+    if (!googleMapsApiKey || !placeId) {
+        return null;
     }
 
-    return `https://www.google.com/maps/search/?${params}`;
+    const params = new URLSearchParams({
+        key: googleMapsApiKey,
+        q: `place_id:${placeId}`,
+    });
+
+    return `https://www.google.com/maps/embed/v1/place?${params}`;
+});
+
+const directionsUrl = computed(() => {
+    const { placeId, formattedAddress, location } = props.event;
+
+    if (!placeId) {
+        return null;
+    }
+
+    const params = new URLSearchParams({
+        api: '1',
+        destination: formattedAddress ?? location,
+        destination_place_id: placeId,
+    });
+
+    return `https://www.google.com/maps/dir/?${params}`;
 });
 
 const addressRepeatsLocation = computed(() => {
@@ -135,6 +152,8 @@ const locationTitle = computed(() =>
 const locationSubtitle = computed(() =>
     addressRepeatsLocation.value ? null : props.event.formattedAddress,
 );
+
+const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
 function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, {
@@ -557,14 +576,12 @@ function postMessage() {
                             </p>
 
                             <a
-                                :href="mapsUrl"
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                href="#getting-there"
                                 class="group/map mt-1 inline-flex items-center gap-1 text-sm font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                             >
-                                Open in Google Maps
+                                Map &amp; directions
                                 <i
-                                    class="ti ti-arrow-up-right text-base transition-transform group-hover/map:translate-x-0.5 group-hover/map:-translate-y-0.5 motion-reduce:transition-none"
+                                    class="ti ti-arrow-down text-base transition-transform group-hover/map:translate-y-0.5 motion-reduce:transition-none"
                                     aria-hidden="true"
                                 />
                             </a>
@@ -803,9 +820,7 @@ function postMessage() {
                         </section>
                     </div>
 
-                    <aside
-                        class="order-first min-w-0 space-y-6 lg:sticky lg:top-4 lg:order-none"
-                    >
+                    <aside class="order-first min-w-0 space-y-6 lg:order-none">
                         <section
                             v-if="!event.isHost && invitation"
                             class="rounded-3xl bg-gradient-to-b from-[#0b3f32] to-neutral-950 p-6 shadow-xl ring-1 shadow-black/40 ring-emerald-400/30"
@@ -922,6 +937,81 @@ function postMessage() {
                                     You left this event.
                                 </p>
                             </template>
+                        </section>
+
+                        <section
+                            id="getting-there"
+                            :class="panelClasses"
+                            class="scroll-mt-4 overflow-hidden"
+                        >
+                            <iframe
+                                v-if="mapEmbedUrl"
+                                :src="mapEmbedUrl"
+                                :title="`Map of ${event.location}`"
+                                class="block h-52 w-full border-0 border-b border-white/10"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen
+                            />
+
+                            <div
+                                v-else-if="!event.placeId"
+                                class="flex h-40 flex-col items-center justify-center gap-1.5 border-b border-white/10 bg-white/[0.03] px-6 text-center"
+                            >
+                                <i
+                                    class="ti ti-map-pin-off text-3xl text-neutral-500"
+                                    aria-hidden="true"
+                                />
+                                <p class="text-sm font-medium text-neutral-200">
+                                    This location isn't on the map.
+                                </p>
+                                <p
+                                    v-if="event.canManage"
+                                    class="text-xs text-neutral-500"
+                                >
+                                    Edit the event and pick a suggestion from
+                                    the location list to add a map.
+                                </p>
+                                <p
+                                    v-else-if="!event.isHost"
+                                    class="text-xs text-neutral-500"
+                                >
+                                    Ask {{ event.hostName }} for the exact
+                                    address.
+                                </p>
+                            </div>
+
+                            <div class="p-6">
+                                <h2
+                                    class="text-xs font-semibold tracking-[0.2em] text-emerald-300 uppercase"
+                                >
+                                    Getting there
+                                </h2>
+                                <p
+                                    class="mt-3 font-semibold break-words text-white"
+                                >
+                                    {{ locationTitle }}
+                                </p>
+                                <p
+                                    v-if="locationSubtitle"
+                                    class="mt-0.5 text-sm break-words text-neutral-400"
+                                >
+                                    {{ locationSubtitle }}
+                                </p>
+                                <a
+                                    v-if="directionsUrl"
+                                    :href="directionsUrl"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-emerald-400"
+                                >
+                                    <i
+                                        class="ti ti-navigation text-base"
+                                        aria-hidden="true"
+                                    />
+                                    Get directions
+                                </a>
+                            </div>
                         </section>
 
                         <section :class="panelClasses" class="p-6">

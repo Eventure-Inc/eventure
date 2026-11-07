@@ -38,6 +38,7 @@ onMounted(async () => {
         placeholder: 'Address or place name',
     });
     let lastWidgetValue = autocomplete.value;
+    let selectedFromGoogle = false;
 
     autocomplete.classList.add('place-autocomplete');
 
@@ -46,6 +47,10 @@ onMounted(async () => {
         async ({
             placePrediction,
         }: google.maps.places.PlacePredictionSelectEvent) => {
+            selectedFromGoogle = true;
+
+            emit('update:placeId', placePrediction.placeId);
+
             lastWidgetValue = autocomplete.value;
 
             const place = placePrediction.toPlace();
@@ -58,13 +63,18 @@ onMounted(async () => {
                 'update:modelValue',
                 place.displayName ?? place.formattedAddress ?? '',
             );
-            emit('update:placeId', place.id ?? '');
             emit('update:formattedAddress', place.formattedAddress ?? '');
         },
     );
 
     autocomplete.addEventListener('focusout', () => {
         setTimeout(() => {
+            if (selectedFromGoogle) {
+                selectedFromGoogle = false;
+                lastWidgetValue = autocomplete.value;
+                return;
+            }
+
             const value = autocomplete.value.trim();
 
             if (value === lastWidgetValue) {
