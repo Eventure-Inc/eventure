@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import EditEventModal from '@/components/EditEventModal.vue';
 import ManageInvitationsModal from '@/components/ManageInvitationsModal.vue';
-import WaveBackground from '@/components/WaveBackground.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { initials } from '@/lib/utils';
 import { home } from '@/routes';
@@ -368,11 +367,6 @@ function postMessage() {
 
     <AppLayout>
         <div class="relative min-h-[calc(100vh-9rem)]">
-            <div class="absolute inset-0 overflow-clip">
-                <div class="sticky top-0 h-screen">
-                    <WaveBackground />
-                </div>
-            </div>
             <div class="relative mx-auto max-w-6xl p-4 pb-12">
                 <Link
                     :href="home()"
