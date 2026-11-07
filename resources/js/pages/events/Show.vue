@@ -106,36 +106,18 @@ function isContinuation(index: number): boolean {
     );
 }
 
-const mapEmbedUrl = computed(() => {
-    const { placeId } = props.event;
+/** Same as from the previous implementation*/
+const directionsUrl = computed(() =>
+    props.event.placeId && props.event.location
+        ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(props.event.location)}`
+        : '',
+);
 
-    if (!googleMapsApiKey || !placeId) {
-        return null;
-    }
-
-    const params = new URLSearchParams({
-        key: googleMapsApiKey,
-        q: `place_id:${placeId}`,
-    });
-
-    return `https://www.google.com/maps/embed/v1/place?${params}`;
-});
-
-const directionsUrl = computed(() => {
-    const { placeId, formattedAddress, location } = props.event;
-
-    if (!placeId) {
-        return null;
-    }
-
-    const params = new URLSearchParams({
-        api: '1',
-        destination: formattedAddress ?? location,
-        destination_place_id: placeId,
-    });
-
-    return `https://www.google.com/maps/dir/?${params}`;
-});
+const mapUrl = computed(() =>
+    props.event.placeId && props.event.location && googleMapsApiKey
+        ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(googleMapsApiKey)}&q=${encodeURIComponent(props.event.location)}`
+        : '',
+);
 
 const addressRepeatsLocation = computed(() => {
     const { formattedAddress, location } = props.event;
@@ -938,15 +920,14 @@ function postMessage() {
                                 </p>
                             </template>
                         </section>
-
                         <section
                             id="getting-there"
                             :class="panelClasses"
                             class="scroll-mt-4 overflow-hidden"
                         >
                             <iframe
-                                v-if="mapEmbedUrl"
-                                :src="mapEmbedUrl"
+                                v-if="mapUrl"
+                                :src="mapUrl"
                                 :title="`Map of ${event.location}`"
                                 class="block h-52 w-full border-0 border-b border-white/10"
                                 loading="lazy"
