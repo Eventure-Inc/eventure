@@ -41,7 +41,6 @@ class AppServiceProvider extends ServiceProvider
 
         /**
          * Shown to users as a live checklist by PasswordRequirements.vue;
-         * update that component when these rules change.
          */
         Password::defaults(function (): Password {
             $rule = Password::min(12)
