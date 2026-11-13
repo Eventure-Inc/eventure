@@ -21,10 +21,15 @@ use Illuminate\Support\Facades\Storage;
  * @property string $name
  * @property string|null $description
  * @property string $location
+ * @property string $location_type
  * @property string|null $place_id
  * @property string|null $formatted_address
+ * @property string|null $latitude
+ * @property string|null $longitude
  * @property string|null $cover_image_path
  * @property string|null $cover_preset
+ * @property string|null $theme
+ * @property string|null $background_image_path
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable $ends_at
  * @property int|null $capacity
@@ -37,11 +42,38 @@ use Illuminate\Support\Facades\Storage;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['host_id', 'name', 'description', 'location', 'place_id', 'formatted_address', 'cover_image_path', 'cover_preset', 'starts_at', 'ends_at', 'capacity', 'reminder_offset', 'cancelled_at'])]
+#[Fillable(['host_id', 'name', 'description', 'location', 'location_type', 'place_id', 'formatted_address', 'latitude', 'longitude', 'cover_image_path', 'cover_preset', 'theme', 'background_image_path', 'starts_at', 'ends_at', 'capacity', 'reminder_offset', 'cancelled_at'])]
 class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
     use HasFactory;
+
+    /**
+     * A venue the host picked from Google Places (via the AI planner).
+     */
+    public const string LOCATION_GOOGLE_PLACE = 'google_place';
+
+    /**
+     * An address typed (and usually autocompleted) by the host.
+     */
+    public const string LOCATION_ADDRESS = 'address';
+
+    /**
+     * A private label such as "Tyler's House": shown exactly as typed,
+     * never geocoded, mapped, or linked to directions.
+     */
+    public const string LOCATION_CUSTOM = 'custom';
+
+    /**
+     * @var list<string>
+     */
+    public const array LOCATION_TYPES = [self::LOCATION_GOOGLE_PLACE, self::LOCATION_ADDRESS, self::LOCATION_CUSTOM];
+
+    /**
+     * Folder (on the public disk) for AI-generated covers not yet attached
+     * to an event; each host has their own subfolder.
+     */
+    public const string AI_COVER_DRAFTS_DIRECTORY = 'event-covers/ai-drafts';
 
     /**
      * The ready-made cover photos in public/images/event-covers, by key.
@@ -89,6 +121,16 @@ class Event extends Model
         return self::coverPresetUrl($this->cover_preset ?? self::DEFAULT_COVER_PRESET);
     }
 
+    /**
+     * The AI-painted backdrop behind this event's page, once it's ready.
+     */
+    public function backgroundUrl(): ?string
+    {
+        return $this->background_image_path === null
+            ? null
+            : Storage::disk('public')->url($this->background_image_path);
+    }
+
     private static function coverPresetUrl(string $key): string
     {
         return asset("images/event-covers/{$key}.jpg");
@@ -104,6 +146,8 @@ class Event extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
             'reminder_sent_at' => 'datetime',
             'details_updated_at' => 'datetime',
             'cancelled_at' => 'datetime',

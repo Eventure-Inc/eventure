@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +29,20 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureDevCommands();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Limit the AI event planner per user: its endpoints call paid Gemini
+     * and Google Places APIs. Venue photos get a looser limit because each
+     * search shows several.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('event-planner', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('event-planner-covers', fn (Request $request) => Limit::perHour(15)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('event-planner-theme-images', fn (Request $request) => Limit::perHour(40)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('event-planner-photos', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
     }
 
     /**

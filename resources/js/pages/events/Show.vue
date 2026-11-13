@@ -37,7 +37,7 @@ const everyoneGoing = computed(() => page.props.everyoneGoing);
 const heroActionClasses =
     'inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-white transition-all active:scale-95 motion-reduce:transition-none';
 const panelClasses =
-    'rounded-3xl bg-gradient-to-b from-neutral-900 to-neutral-950 shadow-xl shadow-black/40 ring-1 ring-white/10 transition-shadow hover:ring-white/20';
+    'rounded-3xl bg-gradient-to-b from-neutral-900/90 to-neutral-950/90 backdrop-blur-md shadow-xl shadow-black/40 ring-1 ring-white/10 transition-shadow hover:ring-white/20';
 
 const avatarGradients = [
     'from-emerald-500 to-teal-800',
@@ -106,14 +106,23 @@ function isContinuation(index: number): boolean {
 }
 
 /** Same as from the previous implementation*/
+/**
+ * A custom place name ("Tyler's House") is private: never mapped, linked
+ * to directions, or treated as an address.
+ */
+const isCustomLocation = computed(() => props.event.locationType === 'custom');
+
 const directionsUrl = computed(() =>
-    props.event.placeId && props.event.location
+    !isCustomLocation.value && props.event.placeId && props.event.location
         ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(props.event.location)}`
         : '',
 );
 
 const mapUrl = computed(() =>
-    props.event.placeId && props.event.location && googleMapsApiKey
+    !isCustomLocation.value &&
+    props.event.placeId &&
+    props.event.location &&
+    googleMapsApiKey
         ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(googleMapsApiKey)}&q=${encodeURIComponent(props.event.location)}`
         : '',
 );
@@ -367,6 +376,37 @@ function postMessage() {
 
     <AppLayout>
         <div class="relative min-h-[calc(100vh-9rem)]">
+            <div
+                class="pointer-events-none absolute inset-0 overflow-clip"
+                aria-hidden="true"
+            >
+                <div class="sticky top-0 h-screen overflow-hidden">
+                    <Transition name="backdrop">
+                        <div
+                            v-if="event.backgroundUrl"
+                            :key="event.backgroundUrl"
+                            class="absolute inset-0 bg-repeat"
+                            :style="{
+                                backgroundImage: `url('${event.backgroundUrl}')`,
+                                backgroundSize: 'clamp(22rem, 38vw, 36rem)',
+                            }"
+                        />
+                        <img
+                            v-else
+                            key="cover"
+                            :src="event.coverUrl"
+                            alt=""
+                            class="absolute inset-0 size-full scale-110 object-cover opacity-80 blur-xl"
+                        />
+                    </Transition>
+                    <div
+                        class="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-black/75"
+                    />
+                    <div
+                        class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.45)_100%)]"
+                    />
+                </div>
+            </div>
             <div class="relative mx-auto max-w-6xl p-4 pb-12">
                 <Link
                     :href="home()"
@@ -551,7 +591,15 @@ function postMessage() {
                                 {{ locationSubtitle }}
                             </p>
 
+                            <p
+                                v-if="isCustomLocation"
+                                class="mt-1 inline-flex items-center gap-1 text-sm text-neutral-400"
+                            >
+                                <i class="ti ti-lock" aria-hidden="true" />
+                                Private location, no address shared
+                            </p>
                             <a
+                                v-else
                                 href="#getting-there"
                                 class="group/map mt-1 inline-flex items-center gap-1 text-sm font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                             >
@@ -915,6 +963,7 @@ function postMessage() {
                             </template>
                         </section>
                         <section
+                            v-if="!isCustomLocation"
                             id="getting-there"
                             :class="panelClasses"
                             class="scroll-mt-4 overflow-hidden"
@@ -1244,3 +1293,22 @@ function postMessage() {
         </Teleport>
     </AppLayout>
 </template>
+
+<style scoped>
+.backdrop-enter-active,
+.backdrop-leave-active {
+    transition: opacity 900ms ease;
+}
+
+.backdrop-enter-from,
+.backdrop-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backdrop-enter-active,
+    .backdrop-leave-active {
+        transition: none;
+    }
+}
+</style>

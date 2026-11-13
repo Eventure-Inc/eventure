@@ -401,3 +401,30 @@ function validEventPayload(array $overrides = []): array
         'reminder_offset' => 60,
     ], $overrides);
 }
+
+test('switching an event to a custom place name drops its address and map details', function () {
+    $event = Event::factory()->create([
+        'location' => 'Riverbank Park',
+        'location_type' => Event::LOCATION_GOOGLE_PLACE,
+        'place_id' => 'ChIJriverbank',
+        'formatted_address' => '500 Saginaw St, Flint, MI 48502, USA',
+        'latitude' => 43.0175,
+        'longitude' => -83.6893,
+    ]);
+
+    $this->actingAs($event->host)
+        ->patch("/events/{$event->id}", currentEventPayload($event, [
+            'location' => "Tyler's House",
+            'location_type' => Event::LOCATION_CUSTOM,
+            'place_id' => 'ChIJriverbank',
+            'formatted_address' => '500 Saginaw St, Flint, MI 48502, USA',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($event->fresh())
+        ->location->toBe("Tyler's House")
+        ->location_type->toBe(Event::LOCATION_CUSTOM)
+        ->place_id->toBeNull()
+        ->formatted_address->toBeNull()
+        ->latitude->toBeNull();
+});

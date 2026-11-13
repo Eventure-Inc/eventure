@@ -7,6 +7,7 @@ use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\EmailInviteController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventInvitationController;
+use App\Http\Controllers\EventPlannerController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InviteLinkController;
@@ -110,6 +111,26 @@ Route::post('/connections/{connection}/dismiss', [ConnectionController::class, '
 Route::post('/events', [EventController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('events.store');
+
+Route::post('/event-planner/messages', [EventPlannerController::class, 'message'])
+    ->middleware(['auth', 'verified', 'throttle:event-planner'])
+    ->name('event-planner.message');
+
+Route::post('/event-planner/details', [EventPlannerController::class, 'details'])
+    ->middleware(['auth', 'verified', 'throttle:event-planner'])
+    ->name('event-planner.details');
+
+Route::post('/event-planner/cover', [EventPlannerController::class, 'cover'])
+    ->middleware(['auth', 'verified', 'throttle:event-planner-covers'])
+    ->name('event-planner.cover');
+
+Route::post('/event-planner/theme-images', [EventPlannerController::class, 'themeImages'])
+    ->middleware(['auth', 'verified', 'throttle:event-planner-theme-images'])
+    ->name('event-planner.theme-images');
+
+Route::get('/event-planner/photo', [EventPlannerController::class, 'photo'])
+    ->middleware(['auth', 'verified', 'throttle:event-planner-photos'])
+    ->name('event-planner.photo');
 
 Route::get('/events/{event}', [EventController::class, 'show'])
     ->middleware(['auth', 'verified'])

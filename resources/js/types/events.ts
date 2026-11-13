@@ -48,10 +48,14 @@ export type EventDetail = {
     name: string;
     description: string | null;
     location: string;
+    locationType: EventLocationType;
     placeId: string | null;
     formattedAddress: string | null;
+    latitude: number | null;
+    longitude: number | null;
     coverUrl: string;
     coverPreset: string | null;
+    backgroundUrl: string | null;
     startsAt: string;
     endsAt: string;
     capacity: number | null;
@@ -131,4 +135,75 @@ export type CalendarEvent = {
         goingCount: number;
         capacity: number | null;
     };
+};
+
+export type EventLocationType = 'google_place' | 'address' | 'custom';
+
+export type PlannerMessage = {
+    role: 'user' | 'assistant';
+    content: string;
+};
+
+export type PlannerCriteria = {
+    event_type: string | null;
+    venue_type: string | null;
+    area: string | null;
+    group_size: number | null;
+    budget: 'low' | 'moderate' | 'high' | null;
+    setting: 'indoor' | 'outdoor' | null;
+    requirements: string[];
+};
+
+export type PlannerVenue = {
+    placeId: string;
+    name: string;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    rating: number | null;
+    ratingCount: number | null;
+    category: string | null;
+    mapsUrl: string | null;
+    photoUrl: string | null;
+    photoAttributions: { name: string; uri: string | null }[];
+};
+
+export type PlannerReply = {
+    reply: string;
+    criteria: PlannerCriteria;
+    themes: PlannerTheme[];
+    searchQuery: string | null;
+    venues: PlannerVenue[] | null;
+    venueNotice: string | null;
+};
+
+export type PlannerTheme = {
+    title: string;
+    description: string;
+    /** A Tabler icon name, without the `ti-` prefix. */
+    icon: string;
+    /** What the card's illustration shows. */
+    imageSubject: string;
+};
+
+export type PlannerDetails = {
+    title: string;
+    description: string;
+    coverTheme: string;
+    coverPreset: string;
+};
+
+export type PlannerCover = {
+    name: string;
+    url: string;
+};
+
+/**
+ * What the AI planner hands the create-event form once the host has
+ * picked a venue.
+ */
+export type PlannerResult = {
+    venue: PlannerVenue;
+    theme: PlannerTheme | null;
+    details: PlannerDetails | null;
 };

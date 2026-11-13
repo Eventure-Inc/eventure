@@ -19,7 +19,10 @@ use Illuminate\Validation\ValidationException;
 
 class UpdateEvent
 {
-    public function __construct(private readonly PostSystemMessage $postSystemMessage) {}
+    public function __construct(
+        private readonly PostSystemMessage $postSystemMessage,
+        private readonly ResolveEventLocation $resolveLocation,
+    ) {}
 
     /**
      * Update an event's details. If capacity shrinks below the current
@@ -39,9 +42,7 @@ class UpdateEvent
         $validated = Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'location' => ['required', 'string', 'max:255'],
-            'place_id' => ['nullable', 'string', 'max:255'],
-            'formatted_address' => ['nullable', 'string', 'max:255'],
+            ...$this->resolveLocation->rules(),
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'cover_preset' => ['nullable', Rule::in(array_keys(Event::COVER_PRESETS))],
             'starts_at' => [
@@ -62,6 +63,8 @@ class UpdateEvent
             'capacity' => ['nullable', 'integer', 'min:1'],
             'reminder_offset' => ['required', 'integer', 'min:0'],
         ])->validate();
+
+        $validated['location_type'] ??= $event->location_type;
 
         $coverImage = $validated['cover_image'] ?? null;
         $coverImagePath = $coverImage instanceof UploadedFile
@@ -85,9 +88,7 @@ class UpdateEvent
             $event->fill([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
-                'location' => $validated['location'],
-                'place_id' => $validated['place_id'] ?? null,
-                'formatted_address' => $validated['formatted_address'] ?? null,
+                ...$this->resolveLocation->resolve($validated),
                 'starts_at' => CarbonImmutable::parse($validated['starts_at'], $host->timezone)->utc(),
                 'ends_at' => CarbonImmutable::parse($validated['ends_at'], $host->timezone)->utc(),
                 'capacity' => $validated['capacity'] ?? null,
@@ -100,6 +101,7 @@ class UpdateEvent
                 'name',
                 'description',
                 'location',
+                'location_type',
                 'place_id',
                 'formatted_address',
                 'starts_at',

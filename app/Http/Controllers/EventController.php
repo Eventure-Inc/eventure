@@ -29,12 +29,15 @@ class EventController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $action->create($user, $request->only([
+        $event = $action->create($user, $request->only([
             'name',
             'description',
             'location',
+            'location_type',
             'place_id',
             'formatted_address',
+            'latitude',
+            'longitude',
             'starts_at',
             'ends_at',
             'capacity',
@@ -42,9 +45,11 @@ class EventController extends Controller
             'invitee_ids',
             'cover_image',
             'cover_preset',
+            'ai_cover',
+            'theme',
         ]));
 
-        return back()->with('status', 'Event created and invitations sent.');
+        return to_route('events.show', $event)->with('status', 'Event created and invitations sent.');
     }
 
     /**
@@ -58,8 +63,11 @@ class EventController extends Controller
             'name',
             'description',
             'location',
+            'location_type',
             'place_id',
             'formatted_address',
+            'latitude',
+            'longitude',
             'starts_at',
             'ends_at',
             'capacity',
@@ -144,10 +152,14 @@ class EventController extends Controller
                 'name' => $event->name,
                 'description' => $event->description,
                 'location' => $event->location,
+                'locationType' => $event->location_type,
                 'placeId' => $event->place_id,
                 'formattedAddress' => $event->formatted_address,
+                'latitude' => $event->latitude === null ? null : (float) $event->latitude,
+                'longitude' => $event->longitude === null ? null : (float) $event->longitude,
                 'coverUrl' => $event->coverUrl(),
                 'coverPreset' => $event->cover_preset,
+                'backgroundUrl' => $event->backgroundUrl(),
                 'startsAt' => $event->starts_at->setTimezone($user->timezone)->toIso8601String(),
                 'endsAt' => $event->ends_at->setTimezone($user->timezone)->toIso8601String(),
                 'capacity' => $event->capacity,

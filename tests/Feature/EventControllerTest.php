@@ -5,6 +5,7 @@ use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests are sent to the login page', function () {
@@ -34,7 +35,7 @@ test('a verified user can create an event and invite a connection', function () 
             'reminder_offset' => 60,
             'invitee_ids' => [$friend->id],
         ])
-        ->assertRedirect('/')
+        ->assertRedirect(route('events.show', Event::first()))
         ->assertSessionHas('status');
 
     expect(Event::first()->invitees->first()->is($friend))->toBeTrue();
@@ -318,4 +319,15 @@ test('anyone who can view an event can load everyone going, beyond the six previ
             ->reloadOnly('everyoneGoing', fn (Assert $page) => $page
                 ->has('everyoneGoing', 8)
                 ->where('everyoneGoing', fn ($people) => ! collect($people)->pluck('id')->contains($declined->user_id))));
+});
+
+test('the event page includes its background once painted', function () {
+    $event = Event::factory()->create(['background_image_path' => 'event-backgrounds/abc.png']);
+
+    $this->actingAs($event->host)
+        ->get("/events/{$event->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.backgroundUrl', Storage::disk('public')->url('event-backgrounds/abc.png'))
+            ->where('event.locationType', Event::LOCATION_ADDRESS));
 });
