@@ -34,7 +34,6 @@ return new class extends Migration
             $table->timestamp('details_updated_at')->nullable();
             $table->timestamp('cancelled_at')->nullable();
             $table->timestamps();
-
             $table->index('host_id');
             $table->index('starts_at');
         });

@@ -66,20 +66,46 @@ function closeDetails() {
     selectedEvent.value = null;
 }
 
+const dateFormat: Intl.DateTimeFormatOptions = {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+};
+const timeFormat: Intl.DateTimeFormatOptions = {
+    hour: 'numeric',
+    minute: '2-digit',
+};
+
+function formatDate(iso: string): string {
+    return new Date(iso).toLocaleDateString(undefined, dateFormat);
+}
+
+function shortTime(iso: string): string {
+    return new Date(iso).toLocaleTimeString(undefined, timeFormat);
+}
+
 function timeRange(startIso: string, endIso: string): string {
+    return `${formatDate(startIso)} · ${shortTime(startIso)}–${shortTime(endIso)}`;
+}
+
+/** How many calendar days later the event ends than it starts, in the viewer's local timezone (0 for a same-day event). */
+function dayOffset(startIso: string, endIso: string): number {
     const start = new Date(startIso);
     const end = new Date(endIso);
-    const dateFormat: Intl.DateTimeFormatOptions = {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-    };
-    const timeFormat: Intl.DateTimeFormatOptions = {
-        hour: 'numeric',
-        minute: '2-digit',
-    };
+    const startMidnight = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate(),
+    );
+    const endMidnight = new Date(
+        end.getFullYear(),
+        end.getMonth(),
+        end.getDate(),
+    );
 
-    return `${start.toLocaleDateString(undefined, dateFormat)} · ${start.toLocaleTimeString(undefined, timeFormat)}–${end.toLocaleTimeString(undefined, timeFormat)}`;
+    return Math.round(
+        (endMidnight.getTime() - startMidnight.getTime()) / 86400000,
+    );
 }
 
 function attendance(event: {
@@ -172,8 +198,26 @@ const calendarOptions: CalendarOptions = {
                     <h2 class="mb-2 text-base font-medium text-white">
                         {{ selectedEvent.title }}
                     </h2>
-                    <p class="mb-1 text-sm text-neutral-300">
+                    <p
+                        class="mb-1 flex flex-wrap items-center gap-1.5 text-sm text-neutral-300"
+                    >
                         {{ timeRange(selectedEvent.start, selectedEvent.end) }}
+                        <span
+                            v-if="
+                                dayOffset(
+                                    selectedEvent.start,
+                                    selectedEvent.end,
+                                ) > 0
+                            "
+                            class="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-300"
+                            :title="formatDate(selectedEvent.end)"
+                            >+{{
+                                dayOffset(
+                                    selectedEvent.start,
+                                    selectedEvent.end,
+                                )
+                            }}</span
+                        >
                     </p>
                     <p class="mb-1 text-sm text-neutral-300">
                         {{ selectedEvent.location }}

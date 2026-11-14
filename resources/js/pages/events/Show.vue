@@ -169,6 +169,26 @@ function shortTime(iso: string): string {
     });
 }
 
+/** How many calendar days later the event ends than it starts, in the viewer's local timezone (0 for a same-day event). */
+const dayOffset = computed(() => {
+    const start = new Date(props.event.startsAt);
+    const end = new Date(props.event.endsAt);
+    const startMidnight = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate(),
+    );
+    const endMidnight = new Date(
+        end.getFullYear(),
+        end.getMonth(),
+        end.getDate(),
+    );
+
+    return Math.round(
+        (endMidnight.getTime() - startMidnight.getTime()) / 86400000,
+    );
+});
+
 const attendance = computed(() => {
     const event = props.event;
 
@@ -565,6 +585,12 @@ function postMessage() {
                                 />
                                 {{ shortTime(event.startsAt) }} –
                                 {{ shortTime(event.endsAt) }}
+                                <span
+                                    v-if="dayOffset > 0"
+                                    class="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-300"
+                                    :title="formatDate(event.endsAt)"
+                                    >+{{ dayOffset }}</span
+                                >
                             </p>
                         </div>
                     </div>

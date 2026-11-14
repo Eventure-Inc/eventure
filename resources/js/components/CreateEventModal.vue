@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { initials } from '@/lib/utils';
+import { addMinutesToDateTime, initials } from '@/lib/utils';
 import { store } from '@/routes/events';
 import { cover as coverRoute } from '@/routes/event-planner';
 import type {
@@ -13,7 +13,7 @@ import type {
 } from '@/types';
 import { HttpResponseError } from '@inertiajs/core';
 import { Link, useForm, useHttp } from '@inertiajs/vue3';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { index as peopleIndex } from '@/routes/people';
 import AiEventPlanner from '@/components/AiEventPlanner.vue';
 import EventCoverPicker from '@/components/EventCoverPicker.vue';
@@ -30,6 +30,9 @@ const emit = defineEmits<{
 
 const inputClasses =
     'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
+
+const durationInputClasses =
+    'w-full rounded-md border border-neutral-700 bg-neutral-950 py-2 pl-3 pr-16 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
 
 const reminderOptions = [
     { label: '15 minutes before', minutes: 15 },
@@ -63,6 +66,7 @@ const form = useForm({
     cover_preset: props.coverPresets[0]?.key ?? '',
     date: '',
     start_time: '',
+    end_date: '',
     end_time: '',
     starts_at: '',
     ends_at: '',
@@ -77,6 +81,20 @@ const form = useForm({
 const plannerTheme = ref<PlannerTheme | null>(null);
 
 const search = ref('');
+const endMode = ref<'time' | 'duration'>('time');
+const durationHours = ref(1);
+const durationMinutes = ref(0);
+
+// Keep the end date following the start date by default, for the common
+// same-day case, until the host picks a different end date themselves.
+watch(
+    () => form.date,
+    (newDate, oldDate) => {
+        if (form.end_date === oldDate || form.end_date === '') {
+            form.end_date = newDate;
+        }
+    },
+);
 
 function fullName(person: InviteableConnection): string {
     return person.displayName ?? `${person.firstName} ${person.lastName}`;
@@ -255,16 +273,31 @@ function backFromDetails() {
 }
 
 function submit() {
-    form.transform((data) => ({
-        ...data,
-        starts_at: `${data.date} ${data.start_time}`,
-        ends_at: `${data.date} ${data.end_time}`,
-        capacity: data.limit_capacity ? data.capacity : null,
-        ai_cover:
-            useAiCover.value && aiCover.value && !data.cover_image
-                ? aiCover.value.name
-                : null,
-    })).post(store.url(), {
+    form.transform((data) => {
+        const endsAt =
+            endMode.value === 'duration'
+                ? (() => {
+                      const { date, time } = addMinutesToDateTime(
+                          data.date,
+                          data.start_time,
+                          durationHours.value * 60 + durationMinutes.value,
+                      );
+
+                      return `${date} ${time}`;
+                  })()
+                : `${data.end_date} ${data.end_time}`;
+
+        return {
+            ...data,
+            starts_at: `${data.date} ${data.start_time}`,
+            ends_at: endsAt,
+            capacity: data.limit_capacity ? data.capacity : null,
+            ai_cover:
+                useAiCover.value && aiCover.value && !data.cover_image
+                    ? aiCover.value.name
+                    : null,
+        };
+    }).post(store.url(), {
         preserveScroll: true,
         onSuccess: () => emit('close'),
     });
@@ -553,7 +586,7 @@ function submit() {
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
             >
                 <h3 class="mb-2 text-sm font-medium text-white">When</h3>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="mb-1 block text-xs text-neutral-400"
                             >Date</label
@@ -576,10 +609,53 @@ function submit() {
                             :class="inputClasses"
                         />
                     </div>
-                    <div>
-                        <label class="mb-1 block text-xs text-neutral-400"
-                            >Ends</label
+                </div>
+
+                <div class="mt-3">
+                    <div class="mb-1 flex items-center justify-between">
+                        <label class="block text-xs text-neutral-400">{{
+                            endMode === 'time' ? 'Ends' : 'Duration'
+                        }}</label>
+                        <div
+                            class="flex overflow-hidden rounded-md border border-neutral-700 text-xs"
                         >
+                            <button
+                                type="button"
+                                class="px-2 py-0.5"
+                                :class="
+                                    endMode === 'time'
+                                        ? 'bg-brand text-white'
+                                        : 'text-neutral-400 hover:text-white'
+                                "
+                                @click="endMode = 'time'"
+                            >
+                                Time
+                            </button>
+                            <button
+                                type="button"
+                                class="px-2 py-0.5"
+                                :class="
+                                    endMode === 'duration'
+                                        ? 'bg-brand text-white'
+                                        : 'text-neutral-400 hover:text-white'
+                                "
+                                @click="endMode = 'duration'"
+                            >
+                                Duration
+                            </button>
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="endMode === 'time'"
+                        class="grid grid-cols-2 gap-3"
+                    >
+                        <input
+                            v-model="form.end_date"
+                            type="date"
+                            required
+                            :class="inputClasses"
+                        />
                         <input
                             v-model="form.end_time"
                             type="time"
@@ -587,7 +663,35 @@ function submit() {
                             :class="inputClasses"
                         />
                     </div>
+                    <div v-else class="grid grid-cols-2 gap-3">
+                        <div class="relative">
+                            <input
+                                v-model.number="durationHours"
+                                type="number"
+                                min="0"
+                                :class="durationInputClasses"
+                            />
+                            <span
+                                class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500"
+                                >hours</span
+                            >
+                        </div>
+                        <div class="relative">
+                            <input
+                                v-model.number="durationMinutes"
+                                type="number"
+                                min="0"
+                                max="59"
+                                :class="durationInputClasses"
+                            />
+                            <span
+                                class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500"
+                                >minutes</span
+                            >
+                        </div>
+                    </div>
                 </div>
+
                 <p
                     v-if="form.errors.starts_at || form.errors.ends_at"
                     class="mt-1 text-xs text-red-400"

@@ -8,8 +8,7 @@ const props = defineProps<{
 /**
  * A live checklist of the password rules, shown while the user types.
  * These mirror Password::defaults() in AppServiceProvider — keep the two
- * in sync. The server still enforces the real rules (plus a breach check
- * in production that can't be done in the browser); this is only a guide.
+ * in sync. The server still enforces the real rules
  * The patterns match the ones Laravel's Password rule uses.
  */
 const requirements = computed(() => [

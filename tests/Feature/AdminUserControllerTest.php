@@ -2,6 +2,8 @@
 
 use App\Models\Event;
 use App\Models\User;
+use App\Notifications\AccountDeletedNotification;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests are sent to the login page', function () {
@@ -238,7 +240,23 @@ test('an admin can delete a non-admin user', function () {
     expect(User::find($target->id))->toBeNull();
 });
 
+test('a deleted user is emailed that their account was deleted', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->create(['first_name' => 'Grace', 'email' => 'grace@example.com']);
+
+    $this->actingAs($admin)->delete("/admin/users/{$target->id}");
+
+    Notification::assertSentOnDemand(
+        AccountDeletedNotification::class,
+        fn (AccountDeletedNotification $notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'grace@example.com'
+            && $notification->firstName === 'Grace',
+    );
+});
+
 test('an admin cannot delete another admin', function () {
+    Notification::fake();
     $admin = User::factory()->admin()->create();
     $otherAdmin = User::factory()->admin()->create();
 
@@ -247,6 +265,7 @@ test('an admin cannot delete another admin', function () {
         ->assertForbidden();
 
     expect(User::find($otherAdmin->id))->not->toBeNull();
+    Notification::assertNothingSent();
 });
 
 test('an admin cannot delete themselves', function () {
