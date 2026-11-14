@@ -233,6 +233,49 @@ test('only the latest edit\'s delayed job actually sends the notification', func
     Notification::assertSentTo($invitee, EventUpdatedNotification::class);
 });
 
+test('rescheduling an event re-arms a reminder that already went out for the old time', function () {
+    $event = Event::factory()->create([
+        'starts_at' => now()->addDay(),
+        'ends_at' => now()->addDay()->addHours(2),
+        'reminder_sent_at' => now()->subMinute(),
+    ]);
+
+    $this->actingAs($event->host)->patch("/events/{$event->id}", currentEventPayload($event, [
+        'starts_at' => now()->addDays(2)->setTimezone($event->host->timezone)->format('Y-m-d H:i:s'),
+        'ends_at' => now()->addDays(2)->addHours(2)->setTimezone($event->host->timezone)->format('Y-m-d H:i:s'),
+    ]));
+
+    expect($event->fresh()->reminder_sent_at)->toBeNull();
+});
+
+test('changing the reminder offset re-arms a reminder that already went out', function () {
+    $event = Event::factory()->create([
+        'starts_at' => now()->addDay(),
+        'ends_at' => now()->addDay()->addHours(2),
+        'reminder_offset' => 60,
+        'reminder_sent_at' => now()->subMinute(),
+    ]);
+
+    $this->actingAs($event->host)->patch("/events/{$event->id}", currentEventPayload($event, [
+        'reminder_offset' => 120,
+    ]));
+
+    expect($event->fresh()->reminder_sent_at)->toBeNull();
+});
+
+test('saving an unrelated detail does not disturb an already-sent reminder', function () {
+    $event = Event::factory()->create([
+        'location' => 'Old location',
+        'reminder_sent_at' => now()->subMinute(),
+    ]);
+
+    $this->actingAs($event->host)->patch("/events/{$event->id}", currentEventPayload($event, [
+        'location' => 'New location',
+    ]));
+
+    expect($event->fresh()->reminder_sent_at)->not->toBeNull();
+});
+
 test('the update notification goes to invited, going, and waitlisted invitees, not declined ones', function () {
     Bus::fake();
     Notification::fake();

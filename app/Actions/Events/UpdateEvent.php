@@ -95,8 +95,6 @@ class UpdateEvent
                 'reminder_offset' => $validated['reminder_offset'],
             ]);
 
-            // $detailsChanged = $event->isDirty(['name', 'description', 'location', 'starts_at', 'ends_at', 'capacity', 'reminder_offset']);
-
             $detailsChanged = $event->isDirty([
                 'name',
                 'description',
@@ -115,6 +113,12 @@ class UpdateEvent
 
             if ($detailsChanged) {
                 $event->details_updated_at = now();
+            }
+
+            // A reminder already sent for the old time/offset doesn't apply
+            // to the new one, so re-arm it.
+            if ($event->isDirty(['starts_at', 'reminder_offset'])) {
+                $event->reminder_sent_at = null;
             }
 
             $event->save();
