@@ -910,9 +910,14 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing || connections.length === 0"
-                    class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
                 >
-                    Create and invite
+                    <i
+                        v-if="form.processing"
+                        class="ti ti-loader-2 animate-spin"
+                        aria-hidden="true"
+                    />
+                    {{ form.processing ? 'Creating…' : 'Create and invite' }}
                 </button>
             </div>
         </form>
