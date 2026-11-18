@@ -322,7 +322,7 @@ function submit() {
                 />
                 <button
                     type="button"
-                    class="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/5 hover:text-white"
+                    class="absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/5 hover:text-white"
                     aria-label="Close"
                     @click="emit('close')"
                 >
