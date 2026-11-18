@@ -15,6 +15,13 @@ class SearchVenues
     public const int RESULT_LIMIT = 4;
 
     /**
+     * Radius (meters) biasing results toward the host's coordinates, when
+     * given. A bias only nudges ranking; it doesn't exclude venues outside
+     * it, which suits a coarse "general area" signal like browser geolocation.
+     */
+    private const float BIAS_RADIUS_METERS = 50000.0;
+
+    /**
      * Only the Places fields the venue cards use: this keeps the request in
      * the cheapest billing tier that still includes ratings and photos.
      */
@@ -31,12 +38,26 @@ class SearchVenues
      *
      * @throws HttpException When Places isn't configured or the search fails.
      */
-    public function search(string $query): array
+    public function search(string $query, ?float $latitude = null, ?float $longitude = null): array
     {
         $key = config('services.google_places.key');
 
         if (! is_string($key) || $key === '') {
             throw new HttpException(503, __('Venue search isn\'t set up yet. You can still enter a location yourself.'));
+        }
+
+        $body = [
+            'textQuery' => $query,
+            'pageSize' => self::RESULT_LIMIT * 2,
+        ];
+
+        if ($latitude !== null && $longitude !== null) {
+            $body['locationBias'] = [
+                'circle' => [
+                    'center' => ['latitude' => $latitude, 'longitude' => $longitude],
+                    'radius' => self::BIAS_RADIUS_METERS,
+                ],
+            ];
         }
 
         try {
@@ -48,10 +69,7 @@ class SearchVenues
                 ->acceptJson()
                 ->asJson()
                 ->timeout(15)
-                ->post('places:searchText', [
-                    'textQuery' => $query,
-                    'pageSize' => self::RESULT_LIMIT * 2,
-                ]);
+                ->post('places:searchText', $body);
         } catch (ConnectionException $exception) {
             Log::warning('Google Places could not be reached.', ['message' => $exception->getMessage()]);
 

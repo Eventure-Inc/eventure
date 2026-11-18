@@ -17,6 +17,7 @@ beforeEach(function () {
         'services.gemini.base_url' => 'https://gemini.test/v1beta',
         'services.google_places.key' => 'places-test-key',
         'services.google_places.base_url' => 'https://places.test/v1',
+        'services.google_geocoding.base_url' => 'https://geocoding.test',
     ]);
 });
 
@@ -82,11 +83,12 @@ function googlePlace(string $id, array $overrides = []): array
 }
 
 /**
+ * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
  */
-function plannerRequest(): array
+function plannerRequest(array $overrides = []): array
 {
-    return [
+    return array_merge([
         'messages' => [
             ['role' => 'user', 'content' => 'Find me a place for a graduation party in Flint.'],
             ['role' => 'assistant', 'content' => 'Sounds fun! Any preferences?'],
@@ -97,6 +99,24 @@ function plannerRequest(): array
             'area' => 'Flint, MI',
             'requirements' => [],
         ],
+    ], $overrides);
+}
+
+/**
+ * A Google Geocoding API response resolving to the given city/state.
+ *
+ * @return array<string, mixed>
+ */
+function geocodeResult(string $city, string $state): array
+{
+    return [
+        'status' => 'OK',
+        'results' => [[
+            'address_components' => [
+                ['long_name' => $city, 'short_name' => $city, 'types' => ['locality', 'political']],
+                ['long_name' => $state, 'short_name' => $state, 'types' => ['administrative_area_level_1', 'political']],
+            ],
+        ]],
     ];
 }
 
@@ -140,6 +160,82 @@ test('the planner answers with real venues from Google Places for what Gemini un
         && $request['textQuery'] === 'outdoor pavilion for graduation party in Flint, MI'
         && $request->hasHeader('X-Goog-Api-Key', 'places-test-key')
         && str_contains($request->header('X-Goog-FieldMask')[0], 'places.formattedAddress'));
+});
+
+test('coordinates from the browser bias the Places search toward the host', function () {
+    Http::fake([
+        'gemini.test/*' => Http::response(geminiAnswer(plannerAnswer())),
+        'places.test/*' => Http::response(['places' => [googlePlace('A')]]),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/event-planner/messages', plannerRequest([
+            'latitude' => 43.0125,
+            'longitude' => -83.6875,
+        ]))
+        ->assertOk();
+
+    Http::assertSent(fn (Request $request) => ! str_contains($request->url(), 'places.test/v1/places:searchText')
+        || ($request['locationBias']['circle']['center']['latitude'] === 43.0125
+            && $request['locationBias']['circle']['center']['longitude'] === -83.6875
+            && $request['locationBias']['circle']['radius'] === 50000.0));
+});
+
+test("coordinates fill in the host's area when they haven't given one, so Gemini isn't asked for it", function () {
+    Http::fake([
+        'geocoding.test/*' => Http::response(geocodeResult('Flint', 'MI')),
+        'gemini.test/*' => Http::response(geminiAnswer(plannerAnswer())),
+        'places.test/*' => Http::response(['places' => []]),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/event-planner/messages', plannerRequest([
+            'criteria' => ['event_type' => 'graduation party', 'area' => null, 'requirements' => []],
+            'latitude' => 43.0125,
+            'longitude' => -83.6875,
+        ]))
+        ->assertOk();
+
+    Http::assertSent(fn (Request $request) => ! str_contains($request->url(), 'geocoding.test')
+        || $request['latlng'] === '43.0125,-83.6875');
+
+    Http::assertSent(fn (Request $request) => ! str_contains($request->url(), 'gemini.test')
+        || str_contains($request['systemInstruction']['parts'][0]['text'], '"area":"Flint, MI"'));
+});
+
+test("coordinates don't override an area the host already gave", function () {
+    Http::fake([
+        'geocoding.test/*' => Http::response(geocodeResult('Flint', 'MI')),
+        'gemini.test/*' => Http::response(geminiAnswer(plannerAnswer())),
+        'places.test/*' => Http::response(['places' => []]),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/event-planner/messages', plannerRequest([
+            'criteria' => ['event_type' => 'graduation party', 'area' => 'Chicago, IL', 'requirements' => []],
+            'latitude' => 43.0125,
+            'longitude' => -83.6875,
+        ]))
+        ->assertOk();
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'geocoding.test'));
+
+    Http::assertSent(fn (Request $request) => ! str_contains($request->url(), 'gemini.test')
+        || str_contains($request['systemInstruction']['parts'][0]['text'], '"area":"Chicago, IL"'));
+});
+
+test('no location bias is sent when the browser gave no coordinates', function () {
+    Http::fake([
+        'gemini.test/*' => Http::response(geminiAnswer(plannerAnswer())),
+        'places.test/*' => Http::response(['places' => []]),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/event-planner/messages', plannerRequest())
+        ->assertOk();
+
+    Http::assertSent(fn (Request $request) => ! str_contains($request->url(), 'places.test/v1/places:searchText')
+        || ! array_key_exists('locationBias', $request->data()));
 });
 
 test('follow-up messages are sent to Gemini with the whole conversation and the criteria so far', function () {

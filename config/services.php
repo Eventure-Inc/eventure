@@ -52,6 +52,14 @@ return [
         'base_url' => env('GOOGLE_PLACES_BASE_URL', 'https://places.googleapis.com/v1'),
     ],
 
+    /*
+    | Reverse geocoding for the AI planner's "use my location" fill-in. Reuses
+    | the Places key above; the Geocoding API must also be enabled for it.
+    */
+    'google_geocoding' => [
+        'base_url' => env('GOOGLE_GEOCODING_BASE_URL', 'https://maps.googleapis.com/maps/api/geocode'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

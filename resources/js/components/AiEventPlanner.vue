@@ -77,14 +77,25 @@ const thread = ref<HTMLElement | null>(null);
 const input = ref<HTMLTextAreaElement | null>(null);
 let nextTurnId = 1;
 
+/** The browser's coarse location, if it was granted; never shown to the host. */
+const coords = ref<{ latitude: number; longitude: number } | null>(null);
+
 const messageRequest = useHttp<
     {
         messages: PlannerMessage[];
         criteria: PlannerCriteria | null;
         theme: string | null;
+        latitude: number | null;
+        longitude: number | null;
     },
     PlannerReply
->({ messages: [], criteria: null, theme: null });
+>({
+    messages: [],
+    criteria: null,
+    theme: null,
+    latitude: null,
+    longitude: null,
+});
 
 const detailsRequest = useHttp<
     {
@@ -111,6 +122,16 @@ const thinking = computed(() => messageRequest.processing);
  */
 const noSuggestedThemes = computed(
     () => !turns.value.some((turn) => turn.themes?.length),
+);
+
+/**
+ * An example that doesn't claim a city once the host's real location is
+ * known, so it doesn't contradict the "using your location" badge.
+ */
+const examplePrompt = computed(() =>
+    coords.value
+        ? 'a graduation party for 40 people'
+        : 'a graduation party for 40 people in Flint',
 );
 
 const criteriaChips = computed(() => {
@@ -212,6 +233,8 @@ async function ask() {
     messageRequest.messages = conversation();
     messageRequest.criteria = criteria.value;
     messageRequest.theme = selectedTheme.value?.title ?? null;
+    messageRequest.latitude = coords.value?.latitude ?? null;
+    messageRequest.longitude = coords.value?.longitude ?? null;
     scrollToBottom();
 
     try {
@@ -342,9 +365,26 @@ function ratingLabel(venue: PlannerVenue): string | null {
     return `${venue.rating.toFixed(1)}${count}`;
 }
 
-onMounted(() =>
-    loadThemeImages(starterThemes.map((theme) => theme.imageSubject)),
-);
+onMounted(() => {
+    loadThemeImages(starterThemes.map((theme) => theme.imageSubject));
+
+    // Best-effort: venue suggestions work the same without it, just with
+    // the host typing their area in chat instead.
+    if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                coords.value = {
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                };
+            },
+            () => {
+                // Denied, unavailable, or timed out: nothing to do.
+            },
+            { timeout: 5000, maximumAge: 300000 },
+        );
+    }
+});
 
 defineExpose({ focus: () => input.value?.focus() });
 </script>
@@ -428,8 +468,15 @@ defineExpose({ focus: () => input.value?.focus() });
                     </p>
                     <p class="mx-auto mt-1 max-w-md text-sm text-neutral-400">
                         Pick a theme to start, or describe your event below,
-                        like “graduation party for 40 people in Flint”.
+                        like “{{ examplePrompt }}”.
                     </p>
+                    <span
+                        v-if="coords"
+                        class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-4 py-1.5 text-sm font-medium text-emerald-200 ring-1 ring-emerald-300/20"
+                    >
+                        <i class="ti ti-map-pin text-base" aria-hidden="true" />
+                        Using your location to suggest nearby venues
+                    </span>
                 </div>
                 <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <PlannerThemeCard
@@ -844,7 +891,7 @@ defineExpose({ focus: () => input.value?.focus() });
                     :placeholder="
                         turns.length
                             ? 'Refine it: “somewhere outdoors”, “cheaper”, “closer to Flint”…'
-                            : 'e.g. A graduation party for 40 people in Flint'
+                            : `e.g. ${examplePrompt[0].toUpperCase()}${examplePrompt.slice(1)}`
                     "
                     class="max-h-32 min-h-10 flex-1 resize-none border-0 bg-transparent px-3 py-2 text-sm text-white placeholder-neutral-500 focus:ring-0 focus:outline-none"
                     @keydown="onKeydown"
