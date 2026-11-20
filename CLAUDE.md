@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Eventure is a CIT capstone project: a social event-planning app where users host events, invite connections, RSVP (with waitlists), chat per event, and get reminders. The code started from the Laravel blank Vue starter kit (Laravel 13, Inertia v3 + Vue 3, Tailwind v4, Fortify, Wayfinder, Pest 5). Built so far: user accounts, email invites (referral signups), and Connections with the People page (`/people`, `/i/{token}`). Events, event invitations, chat, calendar, notifications, and everything past that are still unbuilt.
+Eventure is a CIT capstone project: a social event-planning app where users host events, invite connections, RSVP (with waitlists), chat per event, and get reminders. The code started from the Laravel blank Vue starter kit (Laravel 13, Inertia v3 + Vue 3, Tailwind v4, Fortify, Wayfinder, Pest 5). Built so far: user accounts and auth pages, email invites (referral signups), Connections with the People page (`/people`, `/i/{token}`), events (create/edit/cancel, multi-day, cover photos, Google Places location with map), event invitations with RSVP/waitlist, per-event chat (Reverb, with system messages), the Calendar page and ICS feed, in-app and email notifications and reminders, the admin Users page (create/edit/lock/impersonate/delete), and the AI event planner (`app/Actions/EventPlanner`: Gemini + Google Places venue and theme suggestions, AI-generated covers and event backgrounds). Remaining work is tracked in `planning/Eventure_Task_Division.xlsx`.
 
 Design artifacts live in `planning/` (binary docs/PDFs/PNGs, not code):
 
@@ -28,7 +28,7 @@ Settled team decisions. Follow them unless the user changes one.
 
 **Workflow**
 
-- The app is not in production: change the schema by editing existing migrations, not by adding new ones, until told otherwise (rebuild locally with `php artisan migrate:fresh`).
+- The app is deployed to production (Laravel Cloud): change the schema by adding new migrations. Never edit a migration that is already on `main`, because production has run it and won't re-run it. When merging branches, keep both sides' new migration files instead of folding columns into older migrations.
 - Team members use different local databases (SQLite is the default); keep code portable across drivers. Tests use SQLite, so row-lock (`lockForUpdate`) behavior isn't truly exercised — accepted.
 - Ask before installing any package (e.g. Reverb, Google Maps, Tabler icons), at the point a feature needs it.
 - Business rules live in single-purpose action classes in `app/Actions/<Area>/` (like `app/Actions/Fortify`). No service layer. Controllers stay thin.
@@ -44,7 +44,7 @@ Settled team decisions. Follow them unless the user changes one.
 **Auth**
 
 - Email verification is required for normal registration. 2FA and passkeys are disabled for now.
-- Login, registration, and password reset screens will be built later from the login mockup.
+- Login, registration, password reset, and verify-email screens are built (`resources/js/pages/auth`) from the login mockup.
 - Registration is a single page/form for both normal signups and referral (invite-link) signups.
 
 **Connections**
@@ -66,7 +66,7 @@ Settled team decisions. Follow them unless the user changes one.
     - removing a connection keeps existing RSVPs
     - lowering capacity moves the most recent acceptances to the waitlist
     - blocking users is out of scope
-    - S3's purpose (e.g. photos) is still undecided — ask before building uploads
+    - event cover photos and AI backgrounds are stored on the `public` disk (a Laravel Cloud bucket in production); ask before adding any other kind of upload
 
 ## Commands
 
@@ -94,7 +94,7 @@ CI (`.github/workflows/tests.yml`) runs `composer setup` then `composer ci:check
 
 - **Routing/pages**: `routes/web.php` renders Inertia pages from `resources/js/pages`. `HandleInertiaRequests` shares `name` and `auth.user` to every page.
 - **Wayfinder**: the Vite plugin generates `resources/js/actions`, `resources/js/routes`, and `resources/js/wayfinder` from Laravel routes/controllers (form variants enabled). These are generated — don't hand-edit; import from `@/actions/...` or `@/routes/...` instead of hardcoding URLs.
-- **Auth**: Fortify provides backend auth routes (registration, password reset, email verification, profile/password update; 2FA and passkeys are disabled for now but may be re-enabled, so their migrations and rate limiters are kept) via actions in `app/Actions/Fortify` wired in `FortifyServiceProvider`, which also defines `login`, `two-factor`, and `passkeys` rate limiters. No auth Vue pages exist yet.
+- **Auth**: Fortify provides backend auth routes (registration, password reset, email verification, profile/password update; 2FA and passkeys are disabled for now but may be re-enabled, so their migrations and rate limiters are kept) via actions in `app/Actions/Fortify` wired in `FortifyServiceProvider`, which also defines `login`, `two-factor`, and `passkeys` rate limiters. Auth Vue pages live in `resources/js/pages/auth`.
 - **Defaults** (`AppServiceProvider`): dates are `CarbonImmutable`, destructive DB commands are blocked in production, and strict password rules apply everywhere (the `uncompromised()` breach check runs only in production; `PasswordRequirements.vue` shows the rules as a live checklist).
 - **Tests**: Pest; Feature tests use `RefreshDatabase` against in-memory SQLite (`phpunit.xml`).
 - **Frontend tooling**: Vite+ (`vite-plus`, `vp` CLI) handles build, lint, and formatting (4-space indent, single quotes, Tailwind class sorting) — config is in `vite.config.ts`, not separate ESLint/Prettier files.
