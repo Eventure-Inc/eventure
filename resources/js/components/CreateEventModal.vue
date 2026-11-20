@@ -1,12 +1,23 @@
 <script setup lang="ts">
 import { addMinutesToDateTime, initials } from '@/lib/utils';
 import { store } from '@/routes/events';
-import type { EventCoverPreset, InviteableConnection } from '@/types';
-import { Link, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { cover as coverRoute } from '@/routes/event-planner';
+import type {
+    EventCoverPreset,
+    EventLocationType,
+    InviteableConnection,
+    PlannerCover,
+    PlannerResult,
+    PlannerTheme,
+    PlannerVenue,
+} from '@/types';
+import { HttpResponseError } from '@inertiajs/core';
+import { Link, useForm, useHttp } from '@inertiajs/vue3';
+import { computed, nextTick, ref, watch } from 'vue';
 import { index as peopleIndex } from '@/routes/people';
+import AiEventPlanner from '@/components/AiEventPlanner.vue';
 import EventCoverPicker from '@/components/EventCoverPicker.vue';
-import PlaceAutocomplete from '@/components/PlaceAutocomplete.vue';
+import EventLocationField from '@/components/EventLocationField.vue';
 
 const props = defineProps<{
     connections: InviteableConnection[];
@@ -30,12 +41,27 @@ const reminderOptions = [
     { label: '1 week before', minutes: 10080 },
 ];
 
+/**
+ * choose: pick AI or manual. planner: the AI conversation. details: the
+ * event form both routes finish in.
+ */
+type Step = 'choose' | 'planner' | 'details';
+
+const step = ref<Step>('choose');
+const plannerOpened = ref(false);
+
+/** The venue picked in the AI planner, while the form still uses it. */
+const plannerVenue = ref<PlannerVenue | null>(null);
+
 const form = useForm({
     name: '',
     description: '',
     location: '',
+    location_type: 'address' as EventLocationType,
     place_id: '',
     formatted_address: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
     cover_image: null as File | null,
     cover_preset: props.coverPresets[0]?.key ?? '',
     date: '',
@@ -48,7 +74,11 @@ const form = useForm({
     capacity: null as number | null,
     reminder_offset: 1440,
     invitee_ids: [] as number[],
+    theme: '',
 });
+
+/** The theme card picked in the AI planner, if any. */
+const plannerTheme = ref<PlannerTheme | null>(null);
 
 const search = ref('');
 const endMode = ref<'time' | 'duration'>('time');
@@ -82,6 +112,166 @@ const visibleConnections = computed(() => {
         );
 });
 
+/*
+ * AI suggestions. The host's own words always win: a new suggestion only
+ * replaces the field when it's empty or still holds the previous
+ * suggestion, otherwise it's offered as a one-click option.
+ */
+const suggestedTitle = ref<string | null>(null);
+const suggestedDescription = ref<string | null>(null);
+
+const titleIsSuggestion = computed(
+    () => suggestedTitle.value !== null && form.name === suggestedTitle.value,
+);
+const descriptionIsSuggestion = computed(
+    () =>
+        suggestedDescription.value !== null &&
+        suggestedDescription.value !== '' &&
+        form.description === suggestedDescription.value,
+);
+
+function offerSuggestions(title: string, description: string) {
+    if (form.name.trim() === '' || form.name === suggestedTitle.value) {
+        form.name = title;
+    }
+
+    if (
+        form.description.trim() === '' ||
+        form.description === suggestedDescription.value
+    ) {
+        form.description = description;
+    }
+
+    suggestedTitle.value = title;
+    suggestedDescription.value = description;
+}
+
+/* AI cover generation. */
+const aiCover = ref<PlannerCover | null>(null);
+const useAiCover = ref(false);
+const coverError = ref<string | null>(null);
+const coverTheme = ref<string | null>(null);
+const coverRequest = useHttp<{ theme: string; fresh: boolean }, PlannerCover>({
+    theme: '',
+    fresh: false,
+});
+
+async function generateCover(theme: string, fresh = false) {
+    if (!fresh && theme === coverTheme.value && aiCover.value) {
+        return;
+    }
+
+    coverRequest.cancel();
+    coverTheme.value = theme;
+    coverError.value = null;
+    coverRequest.theme = theme;
+    coverRequest.fresh = fresh;
+
+    if (!form.cover_image) {
+        useAiCover.value = true;
+    }
+
+    try {
+        aiCover.value = await coverRequest.post(coverRoute.url());
+    } catch (caught) {
+        if (coverRequest.theme !== theme) {
+            return;
+        }
+
+        useAiCover.value = false;
+        coverError.value =
+            caught instanceof HttpResponseError &&
+            caught.response.status === 503
+                ? "AI covers aren't available right now."
+                : "We couldn't paint a cover this time.";
+    }
+}
+
+function regenerateCover() {
+    // Manual covers follow the latest name and description.
+    const theme =
+        (plannerTheme.value ? '' : manualCoverTheme.value) || coverTheme.value;
+
+    if (theme) {
+        generateCover(theme, true);
+    }
+}
+
+/**
+ * The manual route's "Create with AI": paint a cover from what the host
+ * has written so far.
+ */
+const manualCoverTheme = computed(() =>
+    [form.name.trim(), form.description.trim()]
+        .filter(Boolean)
+        .join('. ')
+        .slice(0, 150),
+);
+
+function generateManualCover() {
+    if (manualCoverTheme.value !== '') {
+        generateCover(manualCoverTheme.value, true);
+    }
+}
+
+/* Moving between steps. */
+const planner = ref<InstanceType<typeof AiEventPlanner> | null>(null);
+
+function openPlanner() {
+    plannerOpened.value = true;
+    step.value = 'planner';
+    nextTick(() => planner.value?.focus());
+}
+
+function openManual() {
+    usePlannerVenue(null);
+    step.value = 'details';
+}
+
+function usePlannerVenue(venue: PlannerVenue | null) {
+    plannerVenue.value = venue;
+
+    if (venue) {
+        form.location = venue.name;
+        form.location_type = 'google_place';
+        form.place_id = venue.placeId;
+        form.formatted_address = venue.address ?? '';
+        form.latitude = venue.latitude;
+        form.longitude = venue.longitude;
+    } else if (form.location_type === 'google_place') {
+        form.location = '';
+        form.location_type = 'address';
+        form.place_id = '';
+        form.formatted_address = '';
+        form.latitude = null;
+        form.longitude = null;
+    }
+}
+
+function completePlanner(result: PlannerResult) {
+    usePlannerVenue(result.venue);
+    plannerTheme.value = result.theme;
+    form.theme = result.theme
+        ? `${result.theme.imageSubject}, ${result.theme.description}`
+        : (result.details?.coverTheme ?? '');
+
+    if (result.details) {
+        offerSuggestions(result.details.title, result.details.description);
+
+        if (!form.cover_image && !useAiCover.value) {
+            form.cover_preset = result.details.coverPreset;
+        }
+
+        generateCover(result.details.coverTheme);
+    }
+
+    step.value = 'details';
+}
+
+function backFromDetails() {
+    step.value = plannerOpened.value ? 'planner' : 'choose';
+}
+
 function submit() {
     form.transform((data) => {
         const endsAt =
@@ -102,6 +292,10 @@ function submit() {
             starts_at: `${data.date} ${data.start_time}`,
             ends_at: endsAt,
             capacity: data.limit_capacity ? data.capacity : null,
+            ai_cover:
+                useAiCover.value && aiCover.value && !data.cover_image
+                    ? aiCover.value.name
+                    : null,
         };
     }).post(store.url(), {
         preserveScroll: true,
@@ -112,26 +306,223 @@ function submit() {
 
 <template>
     <div
-        class="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+        class="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm"
         @click.self="emit('close')"
     >
-        <form class="my-8 w-full max-w-2xl space-y-3" @submit.prevent="submit">
-            <h2 class="text-xl font-semibold text-white">New event</h2>
+        <Transition name="step" mode="out-in">
+            <section
+                v-if="step === 'choose'"
+                key="choose"
+                class="relative my-8 w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-2xl shadow-black/50 sm:p-8"
+                aria-labelledby="create-event-title"
+            >
+                <div
+                    class="pointer-events-none absolute -top-32 left-1/2 size-80 -translate-x-1/2 rounded-full bg-emerald-500/10 blur-3xl"
+                    aria-hidden="true"
+                />
+                <button
+                    type="button"
+                    class="absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/5 hover:text-white"
+                    aria-label="Close"
+                    @click="emit('close')"
+                >
+                    <i class="ti ti-x text-xl" aria-hidden="true" />
+                </button>
+
+                <div class="relative text-center">
+                    <p
+                        class="text-xs font-semibold tracking-[0.2em] text-emerald-300 uppercase"
+                    >
+                        New event
+                    </p>
+                    <h2
+                        id="create-event-title"
+                        class="mt-2 text-2xl font-semibold text-white"
+                    >
+                        How do you want to start?
+                    </h2>
+                </div>
+
+                <div
+                    class="relative mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2"
+                >
+                    <button
+                        type="button"
+                        class="group/option relative flex flex-col items-start overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/20 via-emerald-500/5 to-transparent p-5 text-left ring-1 ring-emerald-300/30 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-500/10 hover:ring-emerald-300/60 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:outline-none motion-reduce:transition-none"
+                        @click="openPlanner"
+                    >
+                        <span
+                            class="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-neutral-950 shadow-lg shadow-emerald-500/25 transition-transform group-hover/option:scale-105"
+                            aria-hidden="true"
+                        >
+                            <i class="ti ti-sparkles text-2xl" />
+                        </span>
+                        <span
+                            class="mt-4 flex items-center gap-2 text-lg font-semibold text-white"
+                        >
+                            Help me choose
+                            <span
+                                class="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-200 uppercase"
+                                >AI</span
+                            >
+                        </span>
+                        <span class="mt-1 text-sm text-neutral-300">
+                            Let AI help you discover the perfect event theme and
+                            venue.
+                        </span>
+                        <span
+                            class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-emerald-300"
+                        >
+                            Start planning
+                            <i
+                                class="ti ti-arrow-right transition-transform group-hover/option:translate-x-0.5"
+                                aria-hidden="true"
+                            />
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="group/option relative flex flex-col items-start rounded-2xl bg-white/[0.03] p-5 text-left ring-1 ring-white/10 transition duration-200 hover:-translate-y-0.5 hover:bg-white/[0.05] hover:ring-white/25 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:outline-none motion-reduce:transition-none"
+                        @click="openManual"
+                    >
+                        <span
+                            class="flex size-12 items-center justify-center rounded-xl bg-white/5 text-emerald-300 ring-1 ring-white/10 transition-transform group-hover/option:scale-105"
+                            aria-hidden="true"
+                        >
+                            <i class="ti ti-map-pin text-2xl" />
+                        </span>
+                        <span class="mt-4 text-lg font-semibold text-white">
+                            Enter location manually
+                        </span>
+                        <span class="mt-1 text-sm text-neutral-300">
+                            Already know where you're hosting? Enter an address
+                            or custom location.
+                        </span>
+                        <span
+                            class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-neutral-300 group-hover/option:text-white"
+                        >
+                            Fill in details
+                            <i
+                                class="ti ti-arrow-right transition-transform group-hover/option:translate-x-0.5"
+                                aria-hidden="true"
+                            />
+                        </span>
+                    </button>
+                </div>
+            </section>
+        </Transition>
+
+        <div
+            v-if="plannerOpened"
+            v-show="step === 'planner'"
+            class="w-full max-w-6xl"
+        >
+            <AiEventPlanner
+                ref="planner"
+                @back="step = 'choose'"
+                @manual="openManual"
+                @complete="completePlanner"
+            />
+        </div>
+
+        <form
+            v-if="step === 'details'"
+            class="my-8 w-full max-w-2xl space-y-3"
+            @submit.prevent="submit"
+        >
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    class="-ml-2 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/5 hover:text-white"
+                    :aria-label="
+                        plannerOpened ? 'Back to the AI planner' : 'Back'
+                    "
+                    @click="backFromDetails"
+                >
+                    <i class="ti ti-arrow-left text-xl" aria-hidden="true" />
+                </button>
+                <h2 class="text-xl font-semibold text-white">New event</h2>
+            </div>
 
             <EventCoverPicker
                 v-model:file="form.cover_image"
                 v-model:preset="form.cover_preset"
+                v-model:use-generated="useAiCover"
                 :presets="coverPresets"
                 :error="form.errors.cover_image"
+                :generated="aiCover"
+                :generating="coverRequest.processing"
+                :generation-error="coverError"
+                :can-generate="manualCoverTheme !== ''"
+                @regenerate="regenerateCover"
+                @generate="generateManualCover"
             />
+
+            <p
+                class="flex items-start gap-2 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.06] px-4 py-3 text-xs text-emerald-100/80"
+            >
+                <i
+                    :class="[
+                        'ti mt-px text-base text-emerald-300',
+                        plannerTheme
+                            ? `ti-${plannerTheme.icon}`
+                            : 'ti-sparkles',
+                    ]"
+                    aria-hidden="true"
+                />
+                <span v-if="plannerTheme">
+                    Theme:
+                    <span class="font-semibold text-white">{{
+                        plannerTheme.title
+                    }}</span
+                    >. Your event page gets an AI-painted background to match.
+                </span>
+                <span v-else>
+                    Your event page gets an AI-painted background that matches
+                    your event's name and description.
+                </span>
+            </p>
 
             <section
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
             >
-                <label class="mb-1 block text-xs text-neutral-400"
-                    >Event name</label
-                >
+                <div class="mb-1 flex items-center justify-between gap-2">
+                    <label
+                        for="create-event-name"
+                        class="block text-xs text-neutral-400"
+                        >Event name</label
+                    >
+                    <span
+                        v-if="titleIsSuggestion"
+                        class="inline-flex items-center gap-2 text-xs"
+                    >
+                        <span
+                            class="inline-flex items-center gap-1 text-emerald-300"
+                        >
+                            <i class="ti ti-sparkles" aria-hidden="true" />
+                            AI suggestion. Edit it freely.
+                        </span>
+                        <button
+                            type="button"
+                            class="text-neutral-400 underline-offset-2 hover:text-white hover:underline"
+                            @click="form.name = ''"
+                        >
+                            Write my own
+                        </button>
+                    </span>
+                    <button
+                        v-else-if="suggestedTitle"
+                        type="button"
+                        class="inline-flex max-w-[60%] items-center gap-1 truncate text-xs text-emerald-300 hover:text-emerald-200"
+                        @click="form.name = suggestedTitle"
+                    >
+                        <i class="ti ti-sparkles" aria-hidden="true" />
+                        Use “{{ suggestedTitle }}”
+                    </button>
+                </div>
                 <input
+                    id="create-event-name"
                     v-model="form.name"
                     required
                     placeholder="Friday board game night"
@@ -141,15 +532,54 @@ function submit() {
                     {{ form.errors.name }}
                 </p>
 
-                <label class="mt-3 mb-1 block text-xs text-neutral-400"
-                    >Description</label
-                >
+                <div class="mt-3 mb-1 flex items-center justify-between gap-2">
+                    <label
+                        for="create-event-description"
+                        class="block text-xs text-neutral-400"
+                        >Description
+                        <span class="text-neutral-600">(optional)</span></label
+                    >
+                    <span
+                        v-if="descriptionIsSuggestion"
+                        class="inline-flex items-center gap-2 text-xs"
+                    >
+                        <span
+                            class="inline-flex items-center gap-1 text-emerald-300"
+                        >
+                            <i class="ti ti-sparkles" aria-hidden="true" />
+                            AI suggestion
+                        </span>
+                        <button
+                            type="button"
+                            class="text-neutral-400 underline-offset-2 hover:text-white hover:underline"
+                            @click="form.description = ''"
+                        >
+                            Skip it
+                        </button>
+                    </span>
+                    <button
+                        v-else-if="suggestedDescription"
+                        type="button"
+                        class="inline-flex items-center gap-1 text-xs text-emerald-300 hover:text-emerald-200"
+                        @click="form.description = suggestedDescription"
+                    >
+                        <i class="ti ti-sparkles" aria-hidden="true" />
+                        Use the AI description
+                    </button>
+                </div>
                 <textarea
+                    id="create-event-description"
                     v-model="form.description"
                     rows="3"
                     placeholder="Bring a game if you have one. Snacks provided."
                     :class="inputClasses"
                 />
+                <p
+                    v-if="form.errors.description"
+                    class="mt-1 text-xs text-red-400"
+                >
+                    {{ form.errors.description }}
+                </p>
             </section>
 
             <section
@@ -275,14 +705,72 @@ function submit() {
             >
                 <h3 class="mb-2 text-sm font-medium text-white">Where</h3>
 
-                <PlaceAutocomplete
-                    v-model="form.location"
+                <template v-if="plannerVenue">
+                    <div
+                        class="flex items-center gap-3 rounded-lg bg-emerald-400/10 p-2.5 ring-1 ring-emerald-300/25"
+                    >
+                        <img
+                            v-if="plannerVenue.photoUrl"
+                            :src="plannerVenue.photoUrl"
+                            alt=""
+                            class="size-14 shrink-0 rounded-md object-cover"
+                        />
+                        <span
+                            v-else
+                            class="flex size-14 shrink-0 items-center justify-center rounded-md bg-white/5 text-emerald-300"
+                            aria-hidden="true"
+                        >
+                            <i class="ti ti-map-pin text-2xl" />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-white">
+                                {{ plannerVenue.name }}
+                            </p>
+                            <p
+                                v-if="plannerVenue.address"
+                                class="text-xs text-neutral-300"
+                            >
+                                {{ plannerVenue.address }}
+                            </p>
+                            <p
+                                class="mt-0.5 inline-flex items-center gap-1 text-[11px] text-emerald-300"
+                            >
+                                <i class="ti ti-sparkles" aria-hidden="true" />
+                                Picked with the AI planner
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                        <button
+                            type="button"
+                            class="font-medium text-emerald-300 hover:text-emerald-200"
+                            @click="step = 'planner'"
+                        >
+                            Change venue
+                        </button>
+                        <button
+                            type="button"
+                            class="text-neutral-400 hover:text-white"
+                            @click="usePlannerVenue(null)"
+                        >
+                            Enter a location manually instead
+                        </button>
+                    </div>
+                </template>
+
+                <EventLocationField
+                    v-else
+                    v-model:location="form.location"
+                    v-model:location-type="form.location_type"
                     v-model:place-id="form.place_id"
                     v-model:formatted-address="form.formatted_address"
+                    v-model:latitude="form.latitude"
+                    v-model:longitude="form.longitude"
+                    :error="form.errors.location"
                 />
 
                 <p
-                    v-if="form.errors.location"
+                    v-if="plannerVenue && form.errors.location"
                     class="mt-1 text-xs text-red-400"
                 >
                     {{ form.errors.location }}
@@ -422,11 +910,38 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing || connections.length === 0"
-                    class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
                 >
-                    Create and invite
+                    <i
+                        v-if="form.processing"
+                        class="ti ti-loader-2 animate-spin"
+                        aria-hidden="true"
+                    />
+                    {{ form.processing ? 'Creating…' : 'Create and invite' }}
                 </button>
             </div>
         </form>
     </div>
 </template>
+
+<style scoped>
+.step-enter-active,
+.step-leave-active {
+    transition:
+        opacity 200ms ease,
+        transform 200ms ease;
+}
+
+.step-enter-from,
+.step-leave-to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .step-enter-active,
+    .step-leave-active {
+        transition: none;
+    }
+}
+</style>

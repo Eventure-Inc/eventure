@@ -179,3 +179,136 @@ test('a cover must be a real image or a known preset', function (array $coverInp
     'an oversized upload' => fn () => [['cover_image' => UploadedFile::fake()->create('big.jpg', 6000, 'image/jpeg')], 'cover_image'],
     'an unknown preset' => fn () => [['cover_preset' => 'nope'], 'cover_preset'],
 ]);
+
+/**
+ * A host with one accepted connection, ready to invite.
+ *
+ * @return array{0: User, 1: User}
+ */
+function hostWithFriend(): array
+{
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    return [$host, $friend];
+}
+
+test('a custom place name is saved exactly as typed, with nothing mappable', function () {
+    [$host, $friend] = hostWithFriend();
+
+    $event = app(CreateEvent::class)->create($host, eventInput([
+        'location' => "Tyler's House",
+        'location_type' => Event::LOCATION_CUSTOM,
+        'place_id' => 'ChIJsneaked-in',
+        'formatted_address' => '401 Mill St, Flint, MI 48502',
+        'latitude' => 43.01,
+        'longitude' => -83.69,
+        'invitee_ids' => [$friend->id],
+    ]));
+
+    expect($event->fresh())
+        ->location->toBe("Tyler's House")
+        ->location_type->toBe(Event::LOCATION_CUSTOM)
+        ->place_id->toBeNull()
+        ->formatted_address->toBeNull()
+        ->latitude->toBeNull()
+        ->longitude->toBeNull();
+});
+
+test('a venue picked in the AI planner keeps its place, address and coordinates', function () {
+    [$host, $friend] = hostWithFriend();
+
+    $event = app(CreateEvent::class)->create($host, eventInput([
+        'location' => 'Riverbank Park',
+        'location_type' => Event::LOCATION_GOOGLE_PLACE,
+        'place_id' => 'ChIJriverbank',
+        'formatted_address' => '500 Saginaw St, Flint, MI 48502, USA',
+        'latitude' => 43.0175,
+        'longitude' => -83.6893,
+        'invitee_ids' => [$friend->id],
+    ]));
+
+    expect($event->fresh())
+        ->location_type->toBe(Event::LOCATION_GOOGLE_PLACE)
+        ->place_id->toBe('ChIJriverbank')
+        ->formatted_address->toBe('500 Saginaw St, Flint, MI 48502, USA')
+        ->and((float) $event->fresh()->latitude)->toBe(43.0175);
+});
+
+test('events created without a location type are treated as addresses', function () {
+    [$host, $friend] = hostWithFriend();
+
+    $event = app(CreateEvent::class)->create($host, eventInput(['invitee_ids' => [$friend->id]]));
+
+    expect($event->fresh()->location_type)->toBe(Event::LOCATION_ADDRESS);
+});
+
+test('a Google venue without a place id falls back to a plain address', function () {
+    [$host, $friend] = hostWithFriend();
+
+    $event = app(CreateEvent::class)->create($host, eventInput([
+        'location_type' => Event::LOCATION_GOOGLE_PLACE,
+        'latitude' => 43.0,
+        'longitude' => -83.0,
+        'invitee_ids' => [$friend->id],
+    ]));
+
+    expect($event->fresh())
+        ->location_type->toBe(Event::LOCATION_ADDRESS)
+        ->latitude->toBeNull();
+});
+
+test('an unknown location type is rejected', function () {
+    [$host, $friend] = hostWithFriend();
+
+    expect(fn () => app(CreateEvent::class)->create($host, eventInput([
+        'location_type' => 'secret_lair',
+        'invitee_ids' => [$friend->id],
+    ])))->toThrow(ValidationException::class);
+});
+
+test('a cover the AI planner generated for the host becomes the event cover', function () {
+    Storage::fake('public');
+    [$host, $friend] = hostWithFriend();
+    $draft = '0b6a3a8e-2c1f-4c2e-9d55-3f0d3c2b1a10.png';
+    Storage::disk('public')->put(Event::AI_COVER_DRAFTS_DIRECTORY."/{$host->id}/{$draft}", 'image-bytes');
+
+    $event = app(CreateEvent::class)->create($host, eventInput([
+        'ai_cover' => $draft,
+        'cover_preset' => 'party',
+        'invitee_ids' => [$friend->id],
+    ]));
+
+    expect($event->cover_image_path)->toBe("event-covers/{$draft}")
+        ->and($event->cover_preset)->toBeNull();
+    Storage::disk('public')->assertExists("event-covers/{$draft}");
+    Storage::disk('public')->assertMissing(Event::AI_COVER_DRAFTS_DIRECTORY."/{$host->id}/{$draft}");
+});
+
+test('a host cannot claim another host\'s AI cover draft', function () {
+    Storage::fake('public');
+    [$host, $friend] = hostWithFriend();
+    $otherHost = User::factory()->create();
+    $draft = '0b6a3a8e-2c1f-4c2e-9d55-3f0d3c2b1a10.png';
+    Storage::disk('public')->put(Event::AI_COVER_DRAFTS_DIRECTORY."/{$otherHost->id}/{$draft}", 'image-bytes');
+
+    $event = app(CreateEvent::class)->create($host, eventInput([
+        'ai_cover' => $draft,
+        'cover_preset' => 'party',
+        'invitee_ids' => [$friend->id],
+    ]));
+
+    expect($event->cover_image_path)->toBeNull()
+        ->and($event->cover_preset)->toBe('party');
+    Storage::disk('public')->assertExists(Event::AI_COVER_DRAFTS_DIRECTORY."/{$otherHost->id}/{$draft}");
+});
+
+test('an AI cover name that tries to leave the drafts folder is rejected', function () {
+    [$host, $friend] = hostWithFriend();
+
+    expect(fn () => app(CreateEvent::class)->create($host, eventInput([
+        'ai_cover' => '../../../.env',
+        'invitee_ids' => [$friend->id],
+    ])))->toThrow(ValidationException::class);
+});

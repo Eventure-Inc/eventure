@@ -12,6 +12,9 @@ const emit = defineEmits<{
     'update:modelValue': [value: string];
     'update:placeId': [value: string];
     'update:formattedAddress': [value: string];
+    'update:coordinates': [
+        value: { latitude: number; longitude: number } | null,
+    ];
 }>();
 
 const autocompleteHost = ref<HTMLDivElement | null>(null);
@@ -56,7 +59,7 @@ onMounted(async () => {
             const place = placePrediction.toPlace();
 
             await place.fetchFields({
-                fields: ['displayName', 'formattedAddress'],
+                fields: ['displayName', 'formattedAddress', 'location'],
             });
 
             emit(
@@ -64,6 +67,15 @@ onMounted(async () => {
                 place.displayName ?? place.formattedAddress ?? '',
             );
             emit('update:formattedAddress', place.formattedAddress ?? '');
+            emit(
+                'update:coordinates',
+                place.location
+                    ? {
+                          latitude: place.location.lat(),
+                          longitude: place.location.lng(),
+                      }
+                    : null,
+            );
         },
     );
 
@@ -84,6 +96,7 @@ onMounted(async () => {
             emit('update:modelValue', value);
             emit('update:placeId', '');
             emit('update:formattedAddress', '');
+            emit('update:coordinates', null);
 
             lastWidgetValue = value;
         }, 100);
@@ -99,6 +112,7 @@ function updateFallbackLocation(event: Event) {
     emit('update:modelValue', value);
     emit('update:placeId', '');
     emit('update:formattedAddress', '');
+    emit('update:coordinates', null);
 }
 
 onBeforeUnmount(() => {

@@ -5,7 +5,7 @@ import type { EventCoverPreset, EventDetail } from '@/types';
 import { useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import EventCoverPicker from '@/components/EventCoverPicker.vue';
-import PlaceAutocomplete from '@/components/PlaceAutocomplete.vue';
+import EventLocationField from '@/components/EventLocationField.vue';
 
 const props = defineProps<{
     event: EventDetail;
@@ -41,8 +41,11 @@ const form = useForm({
     name: props.event.name,
     description: props.event.description ?? '',
     location: props.event.location,
+    location_type: props.event.locationType,
     place_id: props.event.placeId ?? '',
     formatted_address: props.event.formattedAddress ?? '',
+    latitude: props.event.latitude,
+    longitude: props.event.longitude,
     cover_image: null as File | null,
     cover_preset: props.event.coverPreset ?? '',
     date: datePart(props.event.startsAt),
@@ -273,17 +276,15 @@ function submit() {
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
             >
                 <h3 class="mb-2 text-sm font-medium text-white">Where</h3>
-                <PlaceAutocomplete
-                    v-model="form.location"
+                <EventLocationField
+                    v-model:location="form.location"
+                    v-model:location-type="form.location_type"
                     v-model:place-id="form.place_id"
                     v-model:formatted-address="form.formatted_address"
+                    v-model:latitude="form.latitude"
+                    v-model:longitude="form.longitude"
+                    :error="form.errors.location"
                 />
-                <p
-                    v-if="form.errors.location"
-                    class="mt-1 text-xs text-red-400"
-                >
-                    {{ form.errors.location }}
-                </p>
             </section>
 
             <section
