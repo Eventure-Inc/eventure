@@ -5,9 +5,12 @@ use App\Jobs\GenerateEventBackground;
 use App\Models\Connection;
 use App\Models\Event;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -32,7 +35,7 @@ function geminiImage(): array
     ]]]]];
 }
 
-test('creating an event paints its themed background after the response, keeping the theme the host picked', function () {
+test('creating an event with an AI background paints it after the response, keeping the theme the host picked', function () {
     Bus::fake();
     $host = User::factory()->create();
     $friend = User::factory()->create();
@@ -47,6 +50,7 @@ test('creating an event paints its themed background after the response, keeping
         'ends_at' => now()->addWeek()->addHours(3)->format('Y-m-d H:i'),
         'reminder_offset' => 60,
         'invitee_ids' => [$friend->id],
+        'ai_background' => true,
     ]);
 
     expect($event->theme)->toBe('Backyard graduation cookout: graduation cap and grill');
@@ -127,4 +131,84 @@ test('no background is painted without a Gemini key, or for a cancelled event', 
     GenerateEventBackground::dispatchSync($unconfigured->id);
 
     Http::assertNothingSent();
+});
+
+/**
+ * Submit the Create Event form the way the browser does, as a host with
+ * one connection to invite.
+ *
+ * @param  array<string, mixed>  $overrides
+ */
+function submitEventForm(array $overrides = []): void
+{
+    Notification::fake();
+    $host = User::factory()->create();
+    $friend = User::factory()->create();
+    Connection::factory()->accepted()->create(['user_1_id' => $host->id, 'user_2_id' => $friend->id]);
+
+    test()->actingAs($host)->post(route('events.store'), [
+        'name' => 'Board game night',
+        'location' => '12 Main St',
+        'location_type' => Event::LOCATION_ADDRESS,
+        'starts_at' => now()->addWeek()->format('Y-m-d H:i'),
+        'ends_at' => now()->addWeek()->addHours(3)->format('Y-m-d H:i'),
+        'reminder_offset' => 60,
+        'invitee_ids' => [$friend->id],
+        ...$overrides,
+    ])->assertSessionHasNoErrors()->assertRedirect(route('events.show', Event::sole()));
+}
+
+test('a manually created event makes no Gemini requests at all', function () {
+    // Gemini is configured and working; the manual route still never calls it.
+    Http::fake();
+
+    submitEventForm(['ai_background' => false]);
+
+    Http::assertNothingSent();
+    expect(Event::sole()->background_image_path)->toBeNull();
+});
+
+test('a manually created event with a cover photo makes no Gemini requests', function () {
+    Http::fake();
+
+    submitEventForm(['cover_image' => UploadedFile::fake()->image('party.jpg', 1600, 900)]);
+
+    Http::assertNothingSent();
+    Storage::disk('public')->assertExists(Event::sole()->cover_image_path);
+});
+
+test('an event is still created when the AI background it asked for fails', function (?int $geminiStatus) {
+    Http::fake(['gemini.test/*' => $geminiStatus === null
+        ? fn () => throw new ConnectionException('timed out')
+        : Http::response(['error' => ['message' => 'unavailable']], $geminiStatus)]);
+
+    submitEventForm(['ai_background' => true]);
+
+    $event = Event::sole();
+    expect($event->background_image_path)->toBeNull()
+        ->and($event->coverUrl())->toEndWith('/images/event-covers/'.Event::DEFAULT_COVER_PRESET.'.jpg');
+})->with([
+    'quota exceeded' => 429,
+    'credits depleted' => 402,
+    'invalid key' => 401,
+    'service down' => 503,
+    'unreachable' => null,
+]);
+
+test('an event is still created with an AI background requested but no Gemini key', function () {
+    config(['services.gemini.key' => null]);
+    Http::fake();
+
+    submitEventForm(['ai_background' => true]);
+
+    Http::assertNothingSent();
+    expect(Event::count())->toBe(1);
+});
+
+test('an AI background the host asked for is painted once the event is created', function () {
+    fakeArtDirection(['theme' => 'Cozy game night', 'objects' => ['dice', 'meeples'], 'palette' => 'ink navy and mustard']);
+
+    submitEventForm(['ai_background' => true]);
+
+    Storage::disk('public')->assertExists(Event::sole()->background_image_path);
 });

@@ -19,14 +19,18 @@ use Illuminate\Validation\ValidationException;
 
 class CreateEvent
 {
-    public function __construct(private readonly ResolveEventLocation $resolveLocation) {}
+    public function __construct(
+        private readonly ResolveEventLocation $resolveLocation,
+        private readonly CoverImageRules $coverImageRules,
+    ) {}
 
     /**
      * Create an event hosted by the given user and invite the chosen
      * connections; at least one is required. The event and its
-     * invitations are saved together, or not at all. Its themed page
-     * backdrop is painted right after the response is sent, so the host
-     * doesn't wait for it and it doesn't depend on a queue worker.
+     * invitations are saved together, or not at all. Nothing here needs
+     * Gemini: an AI-painted page backdrop is only made when the host asks
+     * for one (`ai_background`), after the response is sent, and the
+     * event never waits on or fails because of it.
      *
      * @param  array<string, mixed>  $input
      *
@@ -34,13 +38,15 @@ class CreateEvent
      */
     public function create(User $host, array $input): Event
     {
+
         $validated = Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             ...$this->resolveLocation->rules(),
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            ...$this->coverImageRules->rules(),
             'cover_preset' => ['nullable', Rule::in(array_keys(Event::COVER_PRESETS))],
             'theme' => ['nullable', 'string', 'max:255'],
+            'ai_background' => ['nullable', 'boolean'],
             'ai_cover' => ['nullable', 'string', 'regex:/^[0-9a-f-]{36}\.(png|jpe?g|webp)$/'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
@@ -51,6 +57,7 @@ class CreateEvent
         ], [
             'invitee_ids.required' => __('Invite at least one connection.'),
             'invitee_ids.min' => __('Invite at least one connection'),
+            ...$this->coverImageRules->messages(),
         ])->validate();
 
         $inviteeIds = $validated['invitee_ids'];
@@ -87,7 +94,9 @@ class CreateEvent
             return $event;
         });
 
-        GenerateEventBackground::dispatchAfterResponse($event->id);
+        if ($validated['ai_background'] ?? false) {
+            GenerateEventBackground::dispatchAfterResponse($event->id);
+        }
 
         if ($inviteeIds !== []) {
             Notification::send(User::whereIn('id', $inviteeIds)->get(), new EventInvitationNotification($event));

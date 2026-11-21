@@ -1,12 +1,15 @@
 <?php
 
+use App\Actions\Events\CoverImageRules;
 use App\Actions\Events\CreateEvent;
+use App\Jobs\GenerateEventBackground;
 use App\Models\Connection;
 use App\Models\Event;
 use App\Models\EventInvitation;
 use App\Models\User;
 use App\Notifications\EventInvitationNotification;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -311,4 +314,45 @@ test('an AI cover name that tries to leave the drafts folder is rejected', funct
         'ai_cover' => '../../../.env',
         'invitee_ids' => [$friend->id],
     ])))->toThrow(ValidationException::class);
+});
+
+test('a manual event does not ask for an AI background unless the host chose one', function () {
+    Bus::fake();
+    [$host, $friend] = hostWithFriend();
+
+    app(CreateEvent::class)->create($host, eventInput(['invitee_ids' => [$friend->id]]));
+
+    Bus::assertNotDispatchedAfterResponse(GenerateEventBackground::class);
+});
+
+test('a photo PHP rejected for its size gets an accurate error, and nothing is saved', function () {
+    Notification::fake();
+    Storage::fake('public');
+    [$host, $friend] = hostWithFriend();
+
+    // How PHP hands over a file larger than upload_max_filesize: no
+    // contents, and error code UPLOAD_ERR_INI_SIZE.
+    $tooLarge = new UploadedFile(sys_get_temp_dir().'/missing-upload', 'desktop-photo.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+
+    $this->actingAs($host)
+        ->from(route('home'))
+        ->post(route('events.store'), eventInput(['invitee_ids' => [$friend->id], 'cover_image' => $tooLarge]))
+        ->assertRedirect(route('home'))
+        ->assertSessionHasErrors(['cover_image' => __('This photo couldn\'t be uploaded. It may be larger than :limit; try a smaller one.', [
+            'limit' => (app(CoverImageRules::class)->maxKilobytes() / 1024).' MB',
+        ])]);
+
+    expect(Event::count())->toBe(0)
+        ->and(Storage::disk('public')->allFiles())->toBe([]);
+});
+
+test('the cover size limit never promises more than PHP can receive', function () {
+    $maxKilobytes = app(CoverImageRules::class)->maxKilobytes();
+
+    expect($maxKilobytes)->toBeLessThanOrEqual(CoverImageRules::APP_MAX_KILOBYTES)
+        ->toBeLessThanOrEqual(intdiv((int) UploadedFile::getMaxFilesize(), 1024));
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertInertia(fn ($page) => $page->where('uploads.coverImageMaxBytes', $maxKilobytes * 1024));
 });

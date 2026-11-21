@@ -75,6 +75,12 @@ const form = useForm({
     reminder_offset: 1440,
     invitee_ids: [] as number[],
     theme: '',
+    /**
+     * Paint an AI backdrop for the event page. Only ever at the host's
+     * request: on for the AI planner route, off for manual events, so a
+     * manual event never calls Gemini.
+     */
+    ai_background: false,
 });
 
 /** The theme card picked in the AI planner, if any. */
@@ -250,6 +256,7 @@ function usePlannerVenue(venue: PlannerVenue | null) {
 
 function completePlanner(result: PlannerResult) {
     usePlannerVenue(result.venue);
+    form.ai_background = true;
     plannerTheme.value = result.theme;
     form.theme = result.theme
         ? `${result.theme.imageSubject}, ${result.theme.description}`
@@ -459,9 +466,14 @@ function submit() {
                 @generate="generateManualCover"
             />
 
-            <p
-                class="flex items-start gap-2 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.06] px-4 py-3 text-xs text-emerald-100/80"
+            <label
+                class="flex cursor-pointer items-start gap-2 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.06] px-4 py-3 text-xs text-emerald-100/80"
             >
+                <input
+                    v-model="form.ai_background"
+                    type="checkbox"
+                    class="mt-0.5 accent-emerald-400"
+                />
                 <i
                     :class="[
                         'ti mt-px text-base text-emerald-300',
@@ -471,18 +483,23 @@ function submit() {
                     ]"
                     aria-hidden="true"
                 />
-                <span v-if="plannerTheme">
-                    Theme:
-                    <span class="font-semibold text-white">{{
-                        plannerTheme.title
-                    }}</span
-                    >. Your event page gets an AI-painted background to match.
+                <span>
+                    <template v-if="plannerTheme">
+                        Theme:
+                        <span class="font-semibold text-white">{{
+                            plannerTheme.title
+                        }}</span
+                        >. Paint an AI background for the event page to match.
+                    </template>
+                    <template v-else>
+                        Paint an AI background for the event page from its name
+                        and description.
+                    </template>
+                    <span class="block text-emerald-100/50"
+                        >Optional. Your event is created either way.</span
+                    >
                 </span>
-                <span v-else>
-                    Your event page gets an AI-painted background that matches
-                    your event's name and description.
-                </span>
-            </p>
+            </label>
 
             <section
                 class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"

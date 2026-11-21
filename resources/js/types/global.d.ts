@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             notifications: Notifications;
+            uploads: { coverImageMaxBytes: number };
             [key: string]: unknown;
         };
     }

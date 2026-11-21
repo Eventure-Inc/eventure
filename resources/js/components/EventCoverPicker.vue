@@ -1,5 +1,12 @@
 <script setup lang="ts">
+import {
+    COVER_IMAGE_TYPES,
+    CoverImageError,
+    formatMegabytes,
+    prepareCoverImage,
+} from '@/lib/coverImage';
 import type { EventCoverPreset, PlannerCover } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { computed, onUnmounted, ref } from 'vue';
 
 const props = defineProps<{
@@ -53,14 +60,42 @@ function setUpload(upload: File | null) {
     uploadedUrl.value = upload ? URL.createObjectURL(upload) : null;
 }
 
-function chooseFile(event: Event) {
-    const input = event.target as HTMLInputElement;
+/** The largest photo the server can receive right now. */
+const page = usePage();
+const maxBytes = computed(() => page.props.uploads.coverImageMaxBytes);
 
-    setUpload(input.files?.[0] ?? null);
+/** A problem with the chosen photo, found before it's sent. */
+const uploadError = ref<string | null>(null);
+const preparing = ref(false);
+
+async function chooseFile(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const chosen = input.files?.[0] ?? null;
+
     input.value = '';
+    uploadError.value = null;
+
+    if (!chosen) {
+        return;
+    }
+
+    preparing.value = true;
+
+    try {
+        setUpload(await prepareCoverImage(chosen, maxBytes.value));
+    } catch (caught) {
+        // Keep whatever cover was chosen before, so nothing else is lost.
+        uploadError.value =
+            caught instanceof CoverImageError
+                ? caught.message
+                : "This photo couldn't be used. Try another one.";
+    } finally {
+        preparing.value = false;
+    }
 }
 
 function choosePreset(key: string) {
+    uploadError.value = null;
     setUpload(null);
     useGenerated.value = false;
     preset.value = key;
@@ -184,11 +219,17 @@ onUnmounted(() => {
             <label
                 class="cursor-pointer rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-white transition-colors hover:bg-neutral-800"
             >
-                Upload your own
+                <i
+                    v-if="preparing"
+                    class="ti ti-loader-2 animate-spin"
+                    aria-hidden="true"
+                />
+                {{ preparing ? 'Preparing photo…' : 'Upload your own' }}
                 <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    :accept="COVER_IMAGE_TYPES.join(',')"
                     class="sr-only"
+                    :disabled="preparing"
                     @change="chooseFile"
                 />
             </label>
@@ -223,11 +264,16 @@ onUnmounted(() => {
                 </button>
             </template>
             <span v-else class="text-xs text-neutral-500"
-                >JPG, PNG or WebP, up to 5 MB</span
+                >JPG, PNG or WebP, up to {{ formatMegabytes(maxBytes) }}. Larger
+                photos are resized to fit.</span
             >
         </div>
-        <p v-if="error" class="mt-1 text-xs text-red-400">
-            {{ error }}
+        <p
+            v-if="uploadError || error"
+            class="mt-1 text-xs text-red-400"
+            role="alert"
+        >
+            {{ uploadError ?? error }}
         </p>
     </section>
 </template>

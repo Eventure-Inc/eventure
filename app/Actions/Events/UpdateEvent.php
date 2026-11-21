@@ -22,6 +22,7 @@ class UpdateEvent
     public function __construct(
         private readonly PostSystemMessage $postSystemMessage,
         private readonly ResolveEventLocation $resolveLocation,
+        private readonly CoverImageRules $coverImageRules,
     ) {}
 
     /**
@@ -43,7 +44,7 @@ class UpdateEvent
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             ...$this->resolveLocation->rules(),
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            ...$this->coverImageRules->rules(),
             'cover_preset' => ['nullable', Rule::in(array_keys(Event::COVER_PRESETS))],
             'starts_at' => [
                 'required',
@@ -62,7 +63,7 @@ class UpdateEvent
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'capacity' => ['nullable', 'integer', 'min:1'],
             'reminder_offset' => ['required', 'integer', 'min:0'],
-        ])->validate();
+        ], $this->coverImageRules->messages())->validate();
 
         $validated['location_type'] ??= $event->location_type;
 

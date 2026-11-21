@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Events\CoverImageRules;
 use App\Models\Connection;
 use App\Models\Event;
 use App\Models\User;
@@ -46,6 +47,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'uploads' => [
+                // What the server can really receive, so the cover picker
+                // never promises more (and can shrink larger photos first).
+                'coverImageMaxBytes' => app(CoverImageRules::class)->maxKilobytes() * 1024,
+            ],
             'auth' => [
                 'user' => $user,
                 'impersonator' => session()->has('impersonator_id')

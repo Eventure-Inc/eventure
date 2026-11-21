@@ -46,6 +46,7 @@ class EventController extends Controller
             'cover_image',
             'cover_preset',
             'ai_cover',
+            'ai_background',
             'theme',
         ]));
 
