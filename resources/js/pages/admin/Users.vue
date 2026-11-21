@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import AppLayout from '@/layouts/AppLayout.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import PasswordRequirements from '@/components/PasswordRequirements.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import {
     destroy as adminUserDestroy,
     index as adminUsersIndex,
@@ -25,7 +28,7 @@ import type {
     SortingState,
     Updater,
 } from '@tanstack/vue-table';
-import { computed, h, ref } from 'vue';
+import { computed, h, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<AdminUsersPageProps>();
 
@@ -78,9 +81,6 @@ function unlockUser(user: AdminUser) {
     router.delete(adminUserUnlock.url(user.id), { preserveScroll: true });
 }
 
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
-
 const search = ref(props.filters.search);
 const sorting = ref<SortingState>([
     { id: props.filters.sort, desc: props.filters.direction === 'desc' },
@@ -109,6 +109,11 @@ function fetchPage(overrides: Record<string, unknown> = {}) {
 function onSearchInput() {
     clearTimeout(searchDebounce);
     searchDebounce = setTimeout(() => fetchPage({ page: 1 }), 300);
+}
+
+function clearSearch() {
+    search.value = '';
+    fetchPage({ page: 1 });
 }
 
 function supportedTimezones(): string[] {
@@ -167,6 +172,22 @@ function closeUserModal() {
     userForm.clearErrors();
 }
 
+function closeModalOnEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+        closeUserModal();
+    }
+}
+
+watch(userModalOpen, (open) => {
+    if (open) {
+        document.addEventListener('keydown', closeModalOnEscape);
+    } else {
+        document.removeEventListener('keydown', closeModalOnEscape);
+    }
+});
+
+onUnmounted(() => document.removeEventListener('keydown', closeModalOnEscape));
+
 function saveUser() {
     if (editingUser.value) {
         userForm.patch(adminUserUpdate.url(editingUser.value.id), {
@@ -186,12 +207,6 @@ function saveUser() {
 const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
 const helper = createColumnHelper<typeof features, AdminUser>();
 
-function fullName(user: AdminUser): string {
-    const name = `${user.firstName} ${user.lastName}`;
-
-    return user.displayName ? `${name} (${user.displayName})` : name;
-}
-
 function shortDate(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, {
         year: 'numeric',
@@ -200,51 +215,109 @@ function shortDate(iso: string): string {
     });
 }
 
+function pill(label: string, icon: string, classes: string) {
+    return h(
+        'span',
+        {
+            class: `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${classes}`,
+        },
+        [h('i', { class: `ti ti-${icon}`, 'aria-hidden': 'true' }), label],
+    );
+}
+
+/*
+ * Column ids double as the `sort` value sent to AdminUserController, so
+ * they must match its SORTABLE column names.
+ */
 const columns = helper.columns([
     helper.accessor('firstName', {
-        id: 'firstName',
+        id: 'first_name',
         header: 'Name',
-        cell: (ctx) => fullName(ctx.row.original),
+        cell: (ctx) => {
+            const user = ctx.row.original;
+
+            return h('div', { class: 'flex min-w-0 items-center gap-3' }, [
+                h(UserAvatar, {
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    seed: user.id,
+                    size: 'sm',
+                }),
+                h('div', { class: 'min-w-0' }, [
+                    h(
+                        'p',
+                        { class: 'truncate font-medium text-white' },
+                        `${user.firstName} ${user.lastName}`,
+                    ),
+                    user.displayName
+                        ? h(
+                              'p',
+                              { class: 'truncate text-xs text-neutral-500' },
+                              user.displayName,
+                          )
+                        : null,
+                    h(
+                        'p',
+                        {
+                            class: 'truncate text-xs text-neutral-500 md:hidden',
+                        },
+                        user.email,
+                    ),
+                ]),
+            ]);
+        },
     }),
     helper.accessor('email', {
         id: 'email',
         header: 'Email',
     }),
     helper.display({
-        id: 'verified',
-        header: 'Verified',
-        cell: (ctx) =>
-            ctx.row.original.emailVerifiedAt
-                ? h('i', { class: 'ti ti-check', title: 'Verified' })
-                : null,
-    }),
-    helper.accessor('isAdmin', {
-        id: 'isAdmin',
-        header: 'Admin',
-        cell: (ctx) =>
-            ctx.row.original.isAdmin
-                ? h('i', { class: 'ti ti-user', title: 'Admin' })
-                : null,
-    }),
+        id: 'status',
+        header: 'Status',
+        cell: (ctx) => {
+            const user = ctx.row.original;
 
-    helper.display({
-        id: 'locked',
-        header: 'Locked',
-        cell: (ctx) =>
-            ctx.row.original.isLocked
-                ? h('i', {
-                      class: 'ti ti-lock text-amber-400',
-                      title: 'Locked',
-                  })
-                : null,
+            return h('div', { class: 'flex flex-wrap gap-1.5' }, [
+                user.isAdmin
+                    ? pill(
+                          'Admin',
+                          'shield-lock',
+                          'bg-sky-400/15 text-sky-200 ring-sky-300/30',
+                      )
+                    : null,
+                user.isLocked
+                    ? pill(
+                          'Locked',
+                          'lock',
+                          'bg-amber-400/15 text-amber-200 ring-amber-300/30',
+                      )
+                    : null,
+                user.emailVerifiedAt
+                    ? pill(
+                          'Verified',
+                          'circle-check',
+                          'bg-emerald-400/10 text-emerald-200 ring-emerald-300/25',
+                      )
+                    : pill(
+                          'Unverified',
+                          'mail-question',
+                          'bg-white/5 text-neutral-400 ring-white/10',
+                      ),
+            ]);
+        },
     }),
-
     helper.accessor('createdAt', {
-        id: 'createdAt',
+        id: 'created_at',
         header: 'Joined',
         cell: (ctx) => shortDate(ctx.row.original.createdAt),
     }),
 ]);
+
+/** Columns hidden on narrow screens; the name cell repeats the email there. */
+const columnClasses: Record<string, string> = {
+    email: 'hidden md:table-cell',
+    created_at: 'hidden sm:table-cell whitespace-nowrap',
+};
 
 const table = useTable({
     features,
@@ -269,589 +342,714 @@ const table = useTable({
         fetchPage();
     },
 });
+
+const rangeLabel = computed(() => {
+    if (props.users.total === 0) {
+        return 'No users';
+    }
+
+    const first = (props.users.current_page - 1) * props.users.per_page + 1;
+    const last = Math.min(
+        props.users.current_page * props.users.per_page,
+        props.users.total,
+    );
+
+    return `${first}–${last} of ${props.users.total}`;
+});
+
+const actionButtonClasses =
+    'flex size-8 items-center justify-center rounded-full text-neutral-500 transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300';
 </script>
 
 <template>
     <Head title="Admin" />
 
-    <AppLayout>
-        <div class="mx-auto max-w-5xl p-4">
-            <div class="mb-4 flex items-center justify-between">
-                <h1 class="text-xl font-semibold text-white">User accounts</h1>
-                <button
-                    type="button"
-                    class="rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500"
-                    @click="openCreate"
-                >
-                    + Create user
-                </button>
-            </div>
+    <AppLayout atmosphere="subtle">
+        <div class="shell pt-8 sm:pt-12">
+            <PageHeader eyebrow="Admin" title="User accounts">
+                <template #subtitle>
+                    <span class="text-white tabular-nums">{{
+                        props.users.total
+                    }}</span>
+                    {{ props.users.total === 1 ? 'account' : 'accounts' }}.
+                    Click a row to edit it.
+                </template>
+                <template #actions>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        @click="openCreate"
+                    >
+                        <i class="ti ti-user-plus" aria-hidden="true" />
+                        Create user
+                    </button>
+                </template>
+            </PageHeader>
 
-            <div class="mb-4">
+            <div class="relative mt-8">
+                <i
+                    class="ti ti-search pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lg text-neutral-500"
+                    aria-hidden="true"
+                />
                 <input
                     v-model="search"
                     type="search"
                     placeholder="Search by name or email"
-                    :class="inputClasses"
+                    aria-label="Search users by name or email"
+                    class="field py-3 pr-10 pl-10"
                     @input="onSearchInput"
                 />
+                <button
+                    v-if="search"
+                    type="button"
+                    class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 hover:bg-white/10 hover:text-white"
+                    aria-label="Clear search"
+                    @click="clearSearch"
+                >
+                    <i class="ti ti-x" aria-hidden="true" />
+                </button>
             </div>
 
-            <div
-                class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-900"
-            >
+            <div class="mt-4 overflow-x-auto surface">
                 <table class="w-full text-left text-sm">
                     <thead>
                         <tr
                             v-for="group in table.getHeaderGroups()"
                             :key="group.id"
-                            class="border-b border-neutral-800"
+                            class="border-b border-white/[0.06]"
                         >
                             <th
                                 v-for="header in group.headers"
                                 :key="header.id"
-                                class="px-4 py-2.5 font-medium text-neutral-400"
-                                :class="{
-                                    'cursor-pointer select-none hover:text-neutral-200':
-                                        header.column.getCanSort(),
-                                    'text-center':
-                                        header.column.id === 'verified' ||
-                                        header.column.id === 'isAdmin',
-                                }"
-                                @click="
-                                    header.column.getToggleSortingHandler()?.(
-                                        $event,
-                                    )
+                                scope="col"
+                                class="px-4 py-3 text-xs font-semibold tracking-wider text-neutral-500 uppercase"
+                                :class="columnClasses[header.column.id]"
+                                :aria-sort="
+                                    header.column.getIsSorted() === 'asc'
+                                        ? 'ascending'
+                                        : header.column.getIsSorted() === 'desc'
+                                          ? 'descending'
+                                          : undefined
                                 "
                             >
+                                <button
+                                    v-if="header.column.getCanSort()"
+                                    type="button"
+                                    class="group/sort inline-flex items-center gap-1 uppercase transition-colors hover:text-neutral-200"
+                                    :class="{
+                                        'text-neutral-200':
+                                            header.column.getIsSorted(),
+                                    }"
+                                    @click="
+                                        header.column.getToggleSortingHandler()?.(
+                                            $event,
+                                        )
+                                    "
+                                >
+                                    <FlexRender
+                                        v-if="!header.isPlaceholder"
+                                        :header="header"
+                                    />
+                                    <i
+                                        class="ti text-sm"
+                                        :class="
+                                            header.column.getIsSorted() ===
+                                            'asc'
+                                                ? 'ti-arrow-up text-emerald-300'
+                                                : header.column.getIsSorted() ===
+                                                    'desc'
+                                                  ? 'ti-arrow-down text-emerald-300'
+                                                  : 'ti-arrows-sort opacity-0 group-hover/sort:opacity-60'
+                                        "
+                                        aria-hidden="true"
+                                    />
+                                </button>
                                 <FlexRender
-                                    v-if="!header.isPlaceholder"
+                                    v-else-if="!header.isPlaceholder"
                                     :header="header"
                                 />
-                                <span
-                                    v-if="header.column.getIsSorted() === 'asc'"
-                                    class="ml-1"
-                                    >&uarr;</span
-                                >
-                                <span
-                                    v-else-if="
-                                        header.column.getIsSorted() === 'desc'
-                                    "
-                                    class="ml-1"
-                                    >&darr;</span
-                                >
                             </th>
-                            <th class="px-4 py-2.5">
+                            <th scope="col" class="px-4 py-3">
                                 <span class="sr-only">Actions</span>
                             </th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr
-                            v-if="table.getRowModel().rows.length === 0"
-                            class="border-b border-neutral-800 last:border-0"
-                        >
+                        <tr v-if="table.getRowModel().rows.length === 0">
                             <td
                                 :colspan="columns.length + 1"
-                                class="px-4 py-6 text-center text-neutral-500"
+                                class="px-4 py-12 text-center"
                             >
-                                No users match your search.
+                                <i
+                                    class="ti ti-user-search text-3xl text-neutral-600"
+                                    aria-hidden="true"
+                                />
+                                <p class="mt-2 text-neutral-400">
+                                    No users match your search.
+                                </p>
                             </td>
                         </tr>
                         <tr
                             v-for="row in table.getRowModel().rows"
                             :key="row.id"
-                            class="cursor-pointer border-b border-neutral-800 last:border-0 hover:bg-neutral-800/40"
+                            tabindex="0"
+                            class="group/row cursor-pointer border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none"
+                            :class="{
+                                'bg-amber-400/[0.03]': row.original.isLocked,
+                            }"
                             @click="openEdit(row.original)"
+                            @keydown.enter.self="openEdit(row.original)"
                         >
                             <td
                                 v-for="cell in row.getAllCells()"
                                 :key="cell.id"
-                                class="px-4 py-2.5 text-neutral-300"
-                                :class="{
-                                    'text-center':
-                                        cell.column.id === 'verified' ||
-                                        cell.column.id === 'isAdmin' ||
-                                        cell.column.id === 'locked',
-                                }"
+                                class="px-4 py-3 text-neutral-400"
+                                :class="columnClasses[cell.column.id]"
                             >
                                 <FlexRender :cell="cell" />
                             </td>
-                            <td
-                                class="px-4 py-2.5 text-right whitespace-nowrap"
-                            >
-                                <template v-if="!isSelfOrAdmin(row.original)">
+                            <td class="px-3 py-3 text-right whitespace-nowrap">
+                                <div
+                                    v-if="!isSelfOrAdmin(row.original)"
+                                    class="inline-flex items-center gap-0.5"
+                                >
                                     <button
                                         type="button"
-                                        class="text-neutral-400 hover:text-neutral-200"
+                                        :class="actionButtonClasses"
+                                        class="hover:bg-white/10 hover:text-white"
                                         title="Impersonate"
                                         :aria-label="`Impersonate ${row.original.firstName} ${row.original.lastName}`"
                                         @click.stop="
                                             confirmingImpersonate = row.original
                                         "
                                     >
-                                        <svg
-                                            class="h-4.5 w-4.5"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
-                                            <path d="M17 3l4 4-4 4" />
-                                            <path d="M3 7h18" />
-                                            <path d="M7 21l-4-4 4-4" />
-                                            <path d="M21 17H3" />
-                                        </svg>
+                                        <i
+                                            class="ti ti-switch-horizontal text-base"
+                                            aria-hidden="true"
+                                        />
                                     </button>
 
                                     <button
                                         v-if="row.original.isLocked"
                                         type="button"
-                                        class="ml-3 text-amber-400 hover:text-amber-300"
+                                        :class="actionButtonClasses"
+                                        class="text-amber-300 hover:bg-amber-400/15"
                                         title="Unlock user"
                                         :aria-label="`Unlock ${row.original.firstName} ${row.original.lastName}`"
                                         @click.stop="unlockUser(row.original)"
                                     >
-                                        <i class="ti ti-lock-open text-base" />
+                                        <i
+                                            class="ti ti-lock-open text-base"
+                                            aria-hidden="true"
+                                        />
                                     </button>
                                     <button
                                         v-else
                                         type="button"
-                                        class="ml-3 text-neutral-400 hover:text-amber-400"
+                                        :class="actionButtonClasses"
+                                        class="hover:bg-amber-400/15 hover:text-amber-300"
                                         title="Lock user"
                                         :aria-label="`Lock ${row.original.firstName} ${row.original.lastName}`"
                                         @click.stop="
                                             confirmingLock = row.original
                                         "
                                     >
-                                        <i class="ti ti-lock text-base" />
+                                        <i
+                                            class="ti ti-lock text-base"
+                                            aria-hidden="true"
+                                        />
                                     </button>
 
                                     <button
                                         type="button"
-                                        class="ml-3 text-neutral-400 hover:text-red-800"
+                                        :class="actionButtonClasses"
+                                        class="hover:bg-red-500/15 hover:text-red-300"
                                         title="Delete user"
                                         :aria-label="`Delete ${row.original.firstName} ${row.original.lastName}`"
                                         @click.stop="
                                             confirmingDelete = row.original
                                         "
                                     >
-                                        <i class="ti ti-trash text-base" />
+                                        <i
+                                            class="ti ti-trash text-base"
+                                            aria-hidden="true"
+                                        />
                                     </button>
-                                </template>
+                                </div>
+                                <span
+                                    v-else-if="
+                                        row.original.id === currentUserId
+                                    "
+                                    class="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-neutral-500"
+                                    >You</span
+                                >
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="mt-3 flex items-center justify-between text-sm">
-                <p class="text-neutral-500">
-                    {{ props.users.total }}
-                    {{ props.users.total === 1 ? 'user' : 'users' }}
-                </p>
-                <div class="flex items-center gap-3">
-                    <span class="text-neutral-400"
+            <nav
+                class="mt-4 flex items-center justify-between gap-3 text-sm"
+                aria-label="Pagination"
+            >
+                <p class="text-neutral-500 tabular-nums">{{ rangeLabel }}</p>
+                <div class="flex items-center gap-2">
+                    <span class="hidden text-neutral-500 sm:inline"
                         >Page {{ props.users.current_page }} of
                         {{ props.users.last_page }}</span
                     >
                     <button
                         type="button"
                         :disabled="!table.getCanPreviousPage()"
-                        class="rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        class="btn size-9 rounded-full btn-secondary p-0"
+                        aria-label="Previous page"
                         @click="table.previousPage()"
                     >
-                        Previous
+                        <i class="ti ti-chevron-left" aria-hidden="true" />
                     </button>
                     <button
                         type="button"
                         :disabled="!table.getCanNextPage()"
-                        class="rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        class="btn size-9 rounded-full btn-secondary p-0"
+                        aria-label="Next page"
                         @click="table.nextPage()"
                     >
-                        Next
+                        <i class="ti ti-chevron-right" aria-hidden="true" />
                     </button>
                 </div>
-            </div>
+            </nav>
         </div>
 
         <Teleport to="body">
-            <div
-                v-if="userModalOpen"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="closeUserModal"
+            <Transition
+                enter-active-class="transition duration-200 ease-out"
+                enter-from-class="opacity-0"
+                leave-active-class="transition duration-150 ease-in"
+                leave-to-class="opacity-0"
             >
                 <div
-                    class="w-full max-w-lg rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+                    v-if="userModalOpen"
+                    class="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:p-4"
+                    @click.self="closeUserModal"
                 >
-                    <h2 class="mb-4 text-base font-medium text-white">
-                        {{ editingUser ? 'Edit user' : 'Create user' }}
-                    </h2>
-
-                    <form
-                        class="flex flex-col gap-4"
-                        @submit.prevent="saveUser"
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="user-modal-title"
+                        class="relative my-8 w-full max-w-lg animate-rise rounded-3xl bg-graphite-900 shadow-2xl ring-1 shadow-black/60 ring-white/10"
                     >
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label
-                                    for="user_first_name"
-                                    class="mb-1.5 block text-xs text-neutral-400"
-                                    >First name</label
+                        <div
+                            class="flex items-center gap-3 border-b border-white/[0.06] px-6 py-5"
+                        >
+                            <UserAvatar
+                                v-if="editingUser"
+                                :first-name="editingUser.firstName"
+                                :last-name="editingUser.lastName"
+                                :seed="editingUser.id"
+                            />
+                            <span
+                                v-else
+                                class="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-emerald-300 to-teal-600 text-neutral-950"
+                                aria-hidden="true"
+                            >
+                                <i class="ti ti-user-plus text-lg" />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <h2
+                                    id="user-modal-title"
+                                    class="text-lg font-semibold text-white"
                                 >
-                                <input
-                                    id="user_first_name"
-                                    v-model="userForm.first_name"
-                                    type="text"
-                                    required
-                                    :class="inputClasses"
-                                />
+                                    {{
+                                        editingUser
+                                            ? 'Edit user'
+                                            : 'Create user'
+                                    }}
+                                </h2>
                                 <p
-                                    v-if="userForm.errors.first_name"
-                                    class="mt-1 text-xs text-red-400"
+                                    v-if="editingUser"
+                                    class="truncate text-xs text-neutral-500"
                                 >
-                                    {{ userForm.errors.first_name }}
+                                    Joined
+                                    {{ shortDate(editingUser.createdAt) }}
                                 </p>
                             </div>
-
-                            <div>
-                                <label
-                                    for="user_last_name"
-                                    class="mb-1.5 block text-xs text-neutral-400"
-                                    >Last name</label
-                                >
-                                <input
-                                    id="user_last_name"
-                                    v-model="userForm.last_name"
-                                    type="text"
-                                    required
-                                    :class="inputClasses"
-                                />
-                                <p
-                                    v-if="userForm.errors.last_name"
-                                    class="mt-1 text-xs text-red-400"
-                                >
-                                    {{ userForm.errors.last_name }}
-                                </p>
-                            </div>
+                            <button
+                                type="button"
+                                class="flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/5 hover:text-white"
+                                aria-label="Close"
+                                @click="closeUserModal"
+                            >
+                                <i class="ti ti-x text-xl" aria-hidden="true" />
+                            </button>
                         </div>
 
-                        <div>
-                            <label
-                                for="user_display_name"
-                                class="mb-1.5 block text-xs text-neutral-400"
-                                >Display name</label
-                            >
-                            <input
-                                id="user_display_name"
-                                v-model="userForm.display_name"
-                                type="text"
-                                placeholder="Optional"
-                                :class="inputClasses"
-                            />
-                            <p
-                                v-if="userForm.errors.display_name"
-                                class="mt-1 text-xs text-red-400"
-                            >
-                                {{ userForm.errors.display_name }}
-                            </p>
-                        </div>
-
-                        <div>
-                            <label
-                                for="user_email"
-                                class="mb-1.5 block text-xs text-neutral-400"
-                                >Email</label
-                            >
-                            <input
-                                id="user_email"
-                                v-model="userForm.email"
-                                type="email"
-                                required
-                                :class="inputClasses"
-                            />
-                            <p
-                                v-if="userForm.errors.email"
-                                class="mt-1 text-xs text-red-400"
-                            >
-                                {{ userForm.errors.email }}
-                            </p>
-                        </div>
-
-                        <div>
-                            <label
-                                for="user_phone_number"
-                                class="mb-1.5 block text-xs text-neutral-400"
-                                >Phone number</label
-                            >
-                            <input
-                                id="user_phone_number"
-                                v-model="userForm.phone_number"
-                                type="tel"
-                                placeholder="Optional"
-                                :class="inputClasses"
-                            />
-                            <p
-                                v-if="userForm.errors.phone_number"
-                                class="mt-1 text-xs text-red-400"
-                            >
-                                {{ userForm.errors.phone_number }}
-                            </p>
-                        </div>
-
-                        <div>
-                            <label
-                                for="user_timezone"
-                                class="mb-1.5 block text-xs text-neutral-400"
-                                >Timezone</label
-                            >
-                            <select
-                                id="user_timezone"
-                                v-model="userForm.timezone"
-                                :class="inputClasses"
-                            >
-                                <option
-                                    v-for="tz in timezones"
-                                    :key="tz"
-                                    :value="tz"
+                        <form
+                            class="flex flex-col gap-5 p-6"
+                            @submit.prevent="saveUser"
+                        >
+                            <fieldset class="space-y-4">
+                                <legend class="mb-3 eyebrow text-neutral-500">
+                                    Profile
+                                </legend>
+                                <div
+                                    class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    {{ tz }}
-                                </option>
-                            </select>
-                            <p
-                                v-if="userForm.errors.timezone"
-                                class="mt-1 text-xs text-red-400"
-                            >
-                                {{ userForm.errors.timezone }}
-                            </p>
-                        </div>
+                                    <div>
+                                        <label
+                                            for="user_first_name"
+                                            class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                            >First name</label
+                                        >
+                                        <input
+                                            id="user_first_name"
+                                            v-model="userForm.first_name"
+                                            type="text"
+                                            required
+                                            class="field"
+                                        />
+                                        <p
+                                            v-if="userForm.errors.first_name"
+                                            class="mt-1 text-xs text-red-400"
+                                        >
+                                            {{ userForm.errors.first_name }}
+                                        </p>
+                                    </div>
 
-                        <div v-if="!editingUser" class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label
-                                    for="user_password"
-                                    class="mb-1.5 block text-xs text-neutral-400"
-                                    >Password</label
+                                    <div>
+                                        <label
+                                            for="user_last_name"
+                                            class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                            >Last name</label
+                                        >
+                                        <input
+                                            id="user_last_name"
+                                            v-model="userForm.last_name"
+                                            type="text"
+                                            required
+                                            class="field"
+                                        />
+                                        <p
+                                            v-if="userForm.errors.last_name"
+                                            class="mt-1 text-xs text-red-400"
+                                        >
+                                            {{ userForm.errors.last_name }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label
+                                        for="user_display_name"
+                                        class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                        >Display name
+                                        <span class="text-neutral-600"
+                                            >(optional)</span
+                                        ></label
+                                    >
+                                    <input
+                                        id="user_display_name"
+                                        v-model="userForm.display_name"
+                                        type="text"
+                                        class="field"
+                                    />
+                                    <p
+                                        v-if="userForm.errors.display_name"
+                                        class="mt-1 text-xs text-red-400"
+                                    >
+                                        {{ userForm.errors.display_name }}
+                                    </p>
+                                </div>
+                            </fieldset>
+
+                            <fieldset
+                                class="space-y-4 border-t border-white/[0.06] pt-5"
+                            >
+                                <legend class="mb-3 eyebrow text-neutral-500">
+                                    Contact
+                                </legend>
+                                <div>
+                                    <label
+                                        for="user_email"
+                                        class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                        >Email</label
+                                    >
+                                    <input
+                                        id="user_email"
+                                        v-model="userForm.email"
+                                        type="email"
+                                        required
+                                        class="field"
+                                    />
+                                    <p
+                                        v-if="userForm.errors.email"
+                                        class="mt-1 text-xs text-red-400"
+                                    >
+                                        {{ userForm.errors.email }}
+                                    </p>
+                                </div>
+
+                                <div
+                                    class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                <input
-                                    id="user_password"
-                                    v-model="userForm.password"
-                                    type="password"
-                                    required
-                                    :class="inputClasses"
-                                />
-                                <p
-                                    v-if="userForm.errors.password"
-                                    class="mt-1 text-xs text-red-400"
+                                    <div>
+                                        <label
+                                            for="user_phone_number"
+                                            class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                            >Phone
+                                            <span class="text-neutral-600"
+                                                >(optional)</span
+                                            ></label
+                                        >
+                                        <input
+                                            id="user_phone_number"
+                                            v-model="userForm.phone_number"
+                                            type="tel"
+                                            class="field"
+                                        />
+                                        <p
+                                            v-if="userForm.errors.phone_number"
+                                            class="mt-1 text-xs text-red-400"
+                                        >
+                                            {{ userForm.errors.phone_number }}
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            for="user_timezone"
+                                            class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                            >Timezone</label
+                                        >
+                                        <select
+                                            id="user_timezone"
+                                            v-model="userForm.timezone"
+                                            class="field"
+                                        >
+                                            <option
+                                                v-for="tz in timezones"
+                                                :key="tz"
+                                                :value="tz"
+                                            >
+                                                {{ tz }}
+                                            </option>
+                                        </select>
+                                        <p
+                                            v-if="userForm.errors.timezone"
+                                            class="mt-1 text-xs text-red-400"
+                                        >
+                                            {{ userForm.errors.timezone }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <fieldset
+                                v-if="!editingUser"
+                                class="space-y-4 border-t border-white/[0.06] pt-5"
+                            >
+                                <legend class="mb-3 eyebrow text-neutral-500">
+                                    Password
+                                </legend>
+                                <div
+                                    class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    {{ userForm.errors.password }}
-                                </p>
+                                    <div>
+                                        <label
+                                            for="user_password"
+                                            class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                            >Password</label
+                                        >
+                                        <input
+                                            id="user_password"
+                                            v-model="userForm.password"
+                                            type="password"
+                                            required
+                                            autocomplete="new-password"
+                                            class="field"
+                                        />
+                                        <p
+                                            v-if="userForm.errors.password"
+                                            class="mt-1 text-xs text-red-400"
+                                        >
+                                            {{ userForm.errors.password }}
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            for="user_password_confirmation"
+                                            class="mb-1.5 block text-xs font-medium text-neutral-400"
+                                            >Confirm password</label
+                                        >
+                                        <input
+                                            id="user_password_confirmation"
+                                            v-model="
+                                                userForm.password_confirmation
+                                            "
+                                            type="password"
+                                            required
+                                            autocomplete="new-password"
+                                            class="field"
+                                        />
+                                    </div>
+                                </div>
                                 <PasswordRequirements
                                     :password="userForm.password"
                                 />
-                            </div>
+                            </fieldset>
 
-                            <div>
+                            <fieldset
+                                class="space-y-2 border-t border-white/[0.06] pt-5"
+                            >
+                                <legend class="mb-3 eyebrow text-neutral-500">
+                                    Access
+                                </legend>
                                 <label
-                                    for="user_password_confirmation"
-                                    class="mb-1.5 block text-xs text-neutral-400"
-                                    >Confirm password</label
+                                    class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-white/[0.03] px-4 py-3 ring-1 ring-white/[0.08]"
                                 >
-                                <input
-                                    id="user_password_confirmation"
-                                    v-model="userForm.password_confirmation"
-                                    type="password"
-                                    required
-                                    :class="inputClasses"
-                                />
+                                    <span>
+                                        <span
+                                            class="block text-sm font-medium text-white"
+                                            >Email verified</span
+                                        >
+                                        <span
+                                            class="block text-xs text-neutral-500"
+                                            >Unverified accounts must confirm
+                                            their email first.</span
+                                        >
+                                    </span>
+                                    <input
+                                        v-model="userForm.email_verified"
+                                        type="checkbox"
+                                        role="switch"
+                                        class="peer sr-only"
+                                    />
+                                    <span
+                                        class="relative h-6 w-11 shrink-0 rounded-full bg-white/10 transition-colors peer-checked:bg-emerald-400 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-300 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+                                        aria-hidden="true"
+                                    />
+                                </label>
+                                <label
+                                    class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-white/[0.03] px-4 py-3 ring-1 ring-white/[0.08]"
+                                >
+                                    <span>
+                                        <span
+                                            class="block text-sm font-medium text-white"
+                                            >Administrator</span
+                                        >
+                                        <span
+                                            class="block text-xs text-neutral-500"
+                                            >Can manage every account from this
+                                            page.</span
+                                        >
+                                    </span>
+                                    <input
+                                        v-model="userForm.is_admin"
+                                        type="checkbox"
+                                        role="switch"
+                                        class="peer sr-only"
+                                    />
+                                    <span
+                                        class="relative h-6 w-11 shrink-0 rounded-full bg-white/10 transition-colors peer-checked:bg-emerald-400 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-300 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
+                                        aria-hidden="true"
+                                    />
+                                </label>
+                                <p
+                                    v-if="userForm.errors.is_admin"
+                                    class="text-xs text-red-400"
+                                >
+                                    {{ userForm.errors.is_admin }}
+                                </p>
+                            </fieldset>
+
+                            <div
+                                class="flex flex-col-reverse gap-2 border-t border-white/[0.06] pt-5 sm:flex-row sm:justify-end"
+                            >
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary"
+                                    @click="closeUserModal"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="userForm.processing"
+                                    class="btn btn-primary"
+                                >
+                                    <i
+                                        v-if="userForm.processing"
+                                        class="ti ti-loader-2 animate-spin"
+                                        aria-hidden="true"
+                                    />
+                                    {{
+                                        userForm.processing
+                                            ? 'Saving…'
+                                            : editingUser
+                                              ? 'Save changes'
+                                              : 'Create user'
+                                    }}
+                                </button>
                             </div>
-                        </div>
-
-                        <div
-                            class="flex gap-6 border-t border-neutral-800 pt-4"
-                        >
-                            <label
-                                class="flex items-center gap-2 text-sm text-neutral-300"
-                            >
-                                <input
-                                    v-model="userForm.email_verified"
-                                    type="checkbox"
-                                    class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
-                                />
-                                Verified
-                            </label>
-                            <label
-                                class="flex items-center gap-2 text-sm text-neutral-300"
-                            >
-                                <input
-                                    v-model="userForm.is_admin"
-                                    type="checkbox"
-                                    class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
-                                />
-                                Admin
-                            </label>
-                        </div>
-                        <p
-                            v-if="userForm.errors.is_admin"
-                            class="text-xs text-red-400"
-                        >
-                            {{ userForm.errors.is_admin }}
-                        </p>
-
-                        <div class="mt-2 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                                @click="closeUserModal"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                :disabled="userForm.processing"
-                                class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
-                            >
-                                {{
-                                    userForm.processing
-                                        ? 'Saving…'
-                                        : editingUser
-                                          ? 'Save changes'
-                                          : 'Create user'
-                                }}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </Teleport>
-
-        <Teleport to="body">
-            <div
-                v-if="confirmingImpersonate"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="confirmingImpersonate = null"
-            >
-                <div
-                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-                >
-                    <h2 class="mb-2 text-base font-medium text-white">
-                        Impersonate user
-                    </h2>
-                    <p class="mb-4 text-sm text-neutral-400">
-                        Impersonate
-                        {{ confirmingImpersonate?.firstName }}
-                        {{ confirmingImpersonate?.lastName }}? You'll see
-                        Eventure exactly as they do, until you stop
-                        impersonating.
-                    </p>
-
-                    <div class="flex justify-end gap-3">
-                        <button
-                            type="button"
-                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                            @click="confirmingImpersonate = null"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
-                            @click="impersonate"
-                        >
-                            Impersonate
-                        </button>
+                        </form>
                     </div>
                 </div>
-            </div>
+            </Transition>
         </Teleport>
 
-        <Teleport to="body">
-            <div
-                v-if="confirmingDelete"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="confirmingDelete = null"
+        <ConfirmDialog
+            :open="confirmingImpersonate !== null"
+            title="Impersonate user?"
+            confirm-label="Impersonate"
+            tone="brand"
+            icon="switch-horizontal"
+            @confirm="impersonate"
+            @cancel="confirmingImpersonate = null"
+        >
+            You'll see Eventure exactly as
+            <span class="text-white"
+                >{{ confirmingImpersonate?.firstName }}
+                {{ confirmingImpersonate?.lastName }}</span
             >
-                <div
-                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-                >
-                    <h2 class="mb-2 text-base font-medium text-white">
-                        Delete user
-                    </h2>
-                    <p class="mb-4 text-sm text-neutral-400">
-                        Delete
-                        {{ confirmingDelete?.firstName }}
-                        {{ confirmingDelete?.lastName }}? This permanently
-                        removes their account. Any events they host are deleted
-                        too, along with those events' invitations and chat, for
-                        everyone invited.
-                    </p>
+            does, until you stop impersonating.
+        </ConfirmDialog>
 
-                    <div class="flex justify-end gap-3">
-                        <button
-                            type="button"
-                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                            @click="confirmingDelete = null"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            :disabled="deleteForm.processing"
-                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
-                            @click="deleteUser"
-                        >
-                            {{
-                                deleteForm.processing
-                                    ? 'Deleting…'
-                                    : 'Delete user'
-                            }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
+        <ConfirmDialog
+            :open="confirmingDelete !== null"
+            title="Delete user?"
+            confirm-label="Delete user"
+            processing-label="Deleting…"
+            :processing="deleteForm.processing"
+            icon="trash"
+            @confirm="deleteUser"
+            @cancel="confirmingDelete = null"
+        >
+            This permanently removes
+            <span class="text-white"
+                >{{ confirmingDelete?.firstName }}
+                {{ confirmingDelete?.lastName }}</span
+            >'s account. Any events they host are deleted too, along with those
+            events' invitations and chat, for everyone invited.
+        </ConfirmDialog>
 
-        <Teleport to="body">
-            <div
-                v-if="confirmingLock"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="confirmingLock = null"
+        <ConfirmDialog
+            :open="confirmingLock !== null"
+            title="Lock user?"
+            confirm-label="Lock user"
+            processing-label="Locking…"
+            :processing="lockForm.processing"
+            tone="warning"
+            icon="lock"
+            @confirm="lockUser"
+            @cancel="confirmingLock = null"
+        >
+            <span class="text-white"
+                >{{ confirmingLock?.firstName }}
+                {{ confirmingLock?.lastName }}</span
             >
-                <div
-                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-                >
-                    <h2 class="mb-2 text-base font-medium text-white">
-                        Lock user
-                    </h2>
-                    <p class="mb-4 text-sm text-neutral-400">
-                        Lock
-                        {{ confirmingLock?.firstName }}
-                        {{ confirmingLock?.lastName }}? They'll be signed out
-                        and won't be able to log in until an admin unlocks their
-                        account. Their events and connections stay as they are.
-                    </p>
-
-                    <div class="flex justify-end gap-3">
-                        <button
-                            type="button"
-                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                            @click="confirmingLock = null"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            :disabled="lockForm.processing"
-                            class="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-500 disabled:opacity-60"
-                            @click="lockUser"
-                        >
-                            {{ lockForm.processing ? 'Locking…' : 'Lock user' }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
+            will be signed out and can't log in until an admin unlocks their
+            account. Their events and connections stay as they are.
+        </ConfirmDialog>
     </AppLayout>
 </template>
