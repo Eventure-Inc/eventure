@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BrandMark from '@/components/BrandMark.vue';
+import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
 import { home } from '@/routes';
 import { Link } from '@inertiajs/vue3';
 
@@ -8,41 +10,47 @@ defineProps<{
 </script>
 
 <template>
-    <div
-        class="flex min-h-screen flex-col items-center bg-neutral-950 px-6 py-16"
-    >
-        <Link :href="home()" class="mb-1.5 flex items-center gap-2.5">
-            <span
-                class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-lg font-semibold text-white"
-                >E</span
-            >
-            <span class="text-xl font-medium text-white">Eventure</span>
-        </Link>
-        <p class="mb-6 text-sm text-neutral-400">
-            Plan events with the people who matter
-        </p>
+    <div class="relative isolate min-h-screen text-neutral-200">
+        <LiquidAtmosphere />
 
-        <div
-            class="w-full max-w-[380px] rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+        <main
+            class="relative flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:py-16"
         >
-            <h1 class="mb-4 text-base font-medium text-white">{{ title }}</h1>
-            <slot />
-        </div>
-
-        <p class="mt-5 flex items-center gap-1.5 text-xs text-neutral-500">
-            <svg
-                class="h-3.5 w-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+            <Link
+                :href="home()"
+                class="group/logo rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
             >
-                <rect x="4" y="11" width="16" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-            Your events and groups are private by default
-        </p>
+                <BrandMark size="lg" />
+            </Link>
+            <p class="mt-3 mb-8 text-center text-sm text-neutral-400">
+                Plan events with the people who matter
+            </p>
+
+            <div class="w-full max-w-[400px] animate-rise surface p-6 sm:p-8">
+                <h1
+                    class="mb-6 text-xl font-semibold tracking-tight text-white"
+                >
+                    {{ title }}
+                </h1>
+                <slot />
+            </div>
+
+            <p class="mt-6 flex items-center gap-1.5 text-xs text-neutral-500">
+                <svg
+                    class="size-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+                Your events are private and invitation-only
+            </p>
+        </main>
     </div>
 </template>

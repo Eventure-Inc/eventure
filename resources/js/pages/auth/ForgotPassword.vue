@@ -7,23 +7,20 @@ import { Form, Head, Link } from '@inertiajs/vue3';
 defineProps<{
     status?: string;
 }>();
-
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
 </script>
 
 <template>
     <Head title="Forgot password" />
 
     <AuthLayout title="Reset your password">
-        <p class="mb-4 text-sm text-neutral-400">
+        <p class="mb-5 text-sm leading-relaxed text-neutral-400">
             Enter your email address and we'll send you a link to reset your
             password.
         </p>
 
         <div
             v-if="status"
-            class="mb-4 rounded-md bg-brand/10 px-3 py-2 text-sm text-emerald-400"
+            class="mb-5 rounded-xl bg-emerald-400/10 px-3.5 py-2.5 text-sm text-emerald-200 ring-1 ring-emerald-400/20 ring-inset"
         >
             {{ status }}
         </div>
@@ -45,7 +42,7 @@ const inputClasses =
                     autofocus
                     autocomplete="username"
                     placeholder="name@example.com"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p v-if="errors.email" class="mt-1 text-xs text-red-400">
                     {{ errors.email }}
@@ -55,17 +52,19 @@ const inputClasses =
             <button
                 type="submit"
                 :disabled="processing"
-                class="rounded-md bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                class="mt-1 btn w-full btn-primary py-2.5"
             >
                 {{ processing ? 'Sending…' : 'Email password reset link' }}
             </button>
         </Form>
 
         <div
-            class="mt-4 border-t border-neutral-800 pt-4 text-center text-xs text-neutral-400"
+            class="mt-6 border-t border-white/[0.07] pt-5 text-center text-sm text-neutral-400"
         >
             Remembered your password?
-            <Link :href="login()" class="text-blue-400 hover:text-blue-300"
+            <Link
+                :href="login()"
+                class="font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                 >Sign in</Link
             >
         </div>

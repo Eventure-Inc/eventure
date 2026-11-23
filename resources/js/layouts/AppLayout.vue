@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from '@/components/BrandMark.vue';
 import CreateEventButton from '@/components/CreateEventButton.vue';
 import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
@@ -328,15 +329,9 @@ const dropdownTransition = {
             <nav class="shell flex h-16 items-center gap-3" aria-label="Main">
                 <Link
                     :href="home()"
-                    class="group/logo flex items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
+                    class="group/logo flex items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
                 >
-                    <span
-                        class="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-300 to-teal-600 text-base font-black text-neutral-950 shadow-lg shadow-emerald-500/20 transition-transform group-hover/logo:-rotate-6"
-                        >E</span
-                    >
-                    <span class="text-lg font-bold tracking-tight text-white"
-                        >Eventure</span
-                    >
+                    <BrandMark />
                 </Link>
 
                 <div class="ml-4 hidden items-center gap-1 md:flex">

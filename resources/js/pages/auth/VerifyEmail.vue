@@ -13,7 +13,7 @@ defineProps<{
     <Head title="Verify email" />
 
     <AuthLayout title="Verify your email">
-        <p class="mb-4 text-sm text-neutral-400">
+        <p class="mb-5 text-sm leading-relaxed text-neutral-400">
             Thanks for signing up! Before getting started, click the
             verification link we emailed you. If you didn't get it, we can send
             another.
@@ -21,7 +21,7 @@ defineProps<{
 
         <div
             v-if="status === 'verification-link-sent'"
-            class="mb-4 rounded-md bg-brand/10 px-3 py-2 text-sm text-emerald-400"
+            class="mb-5 rounded-xl bg-emerald-400/10 px-3.5 py-2.5 text-sm text-emerald-200 ring-1 ring-emerald-400/20 ring-inset"
         >
             A new verification link has been sent to the email address you
             provided.
@@ -35,19 +35,19 @@ defineProps<{
             <button
                 type="submit"
                 :disabled="processing"
-                class="rounded-md bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                class="mt-1 btn w-full btn-primary py-2.5"
             >
                 {{ processing ? 'Sending…' : 'Resend verification email' }}
             </button>
         </Form>
 
         <div
-            class="mt-4 border-t border-neutral-800 pt-4 text-center text-xs text-neutral-400"
+            class="mt-6 border-t border-white/[0.07] pt-5 text-center text-sm text-neutral-400"
         >
             <Link
                 :href="logout()"
                 method="post"
-                class="text-blue-400 hover:text-blue-300"
+                class="font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                 >Sign out</Link
             >
         </div>

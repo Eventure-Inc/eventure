@@ -11,9 +11,6 @@ const props = defineProps<{
 }>();
 
 const password = ref('');
-
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
 </script>
 
 <template>
@@ -39,7 +36,7 @@ const inputClasses =
                     readonly
                     autocomplete="username"
                     :value="props.email"
-                    class="w-full cursor-not-allowed rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-400"
+                    class="field cursor-not-allowed text-neutral-400"
                 />
                 <p v-if="errors.email" class="mt-1 text-xs text-red-400">
                     {{ errors.email }}
@@ -61,7 +58,7 @@ const inputClasses =
                     autofocus
                     autocomplete="new-password"
                     placeholder="••••••••"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p v-if="errors.password" class="mt-1 text-xs text-red-400">
                     {{ errors.password }}
@@ -82,7 +79,7 @@ const inputClasses =
                     required
                     autocomplete="new-password"
                     placeholder="••••••••"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p
                     v-if="errors.password_confirmation"
@@ -95,7 +92,7 @@ const inputClasses =
             <button
                 type="submit"
                 :disabled="processing"
-                class="rounded-md bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                class="mt-1 btn w-full btn-primary py-2.5"
             >
                 {{ processing ? 'Resetting…' : 'Reset password' }}
             </button>

@@ -17,9 +17,6 @@ defineProps<{
  */
 const page = usePage();
 const arrivedWithEmailError = computed(() => page.props.errors.email);
-
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-brand focus:outline-none focus:ring-1';
 </script>
 
 <template>
@@ -28,7 +25,7 @@ const inputClasses =
     <AuthLayout title="Sign in">
         <div
             v-if="status"
-            class="mb-4 rounded-md bg-brand/10 px-3 py-2 text-sm text-emerald-400"
+            class="mb-5 rounded-xl bg-emerald-400/10 px-3.5 py-2.5 text-sm text-emerald-200 ring-1 ring-emerald-400/20 ring-inset"
         >
             {{ status }}
         </div>
@@ -50,7 +47,7 @@ const inputClasses =
                     autofocus
                     autocomplete="username"
                     placeholder="name@example.com"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p
                     v-if="errors.email || arrivedWithEmailError"
@@ -68,7 +65,7 @@ const inputClasses =
                     <Link
                         v-if="canResetPassword"
                         :href="forgotPassword()"
-                        class="text-xs text-blue-400 hover:text-blue-300"
+                        class="text-xs font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                     >
                         Forgot password?
                     </Link>
@@ -80,18 +77,18 @@ const inputClasses =
                     required
                     autocomplete="current-password"
                     placeholder="••••••••"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p v-if="errors.password" class="mt-1 text-xs text-red-400">
                     {{ errors.password }}
                 </p>
             </div>
 
-            <label class="flex items-center gap-2 text-xs text-neutral-400">
+            <label class="flex items-center gap-2.5 text-sm text-neutral-300">
                 <input
                     type="checkbox"
                     name="remember"
-                    class="rounded border-neutral-700 bg-neutral-950 text-brand focus:ring-brand"
+                    class="size-4 rounded accent-emerald-400"
                 />
                 Keep me signed in
             </label>
@@ -99,17 +96,19 @@ const inputClasses =
             <button
                 type="submit"
                 :disabled="processing"
-                class="rounded-md bg-brand py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                class="mt-1 btn w-full btn-primary py-2.5"
             >
                 {{ processing ? 'Signing in…' : 'Sign in' }}
             </button>
         </Form>
 
         <div
-            class="mt-4 border-t border-neutral-800 pt-4 text-center text-xs text-neutral-400"
+            class="mt-6 border-t border-white/[0.07] pt-5 text-center text-sm text-neutral-400"
         >
             New here?
-            <Link :href="register()" class="text-blue-400 hover:text-blue-300"
+            <Link
+                :href="register()"
+                class="font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                 >Create an account</Link
             >
         </div>
