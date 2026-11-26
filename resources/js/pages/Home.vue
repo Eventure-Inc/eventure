@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import CreateEventButton from '@/components/CreateEventButton.vue';
 import CreateEventModal from '@/components/CreateEventModal.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import EventCard from '@/components/EventCard.vue';
+import SegmentedControl from '@/components/SegmentedControl.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { eventBadges } from '@/lib/eventBadges';
 import { home } from '@/routes';
 import invitation from '@/routes/events/invitation';
 import { Form, Head, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
-import type { EventCardData, HomePageProps } from '@/types';
+import { computed, onMounted, ref } from 'vue';
+import type { EventCardData, HomePageProps, PaginatedEvents } from '@/types';
 
 const props = defineProps<HomePageProps>();
 
@@ -19,6 +23,7 @@ const props = defineProps<HomePageProps>();
 const page = usePage<HomePageProps>();
 const pastEvents = computed(() => page.props.pastEvents);
 const cancelledEvents = computed(() => page.props.cancelledEvents);
+const firstName = computed(() => page.props.auth.user.first_name);
 
 /**
  * Pick up new invitations and RSVP changes (for example a waitlist
@@ -35,7 +40,64 @@ function attendance(event: EventCardData): string {
         : `${event.goingCount} of ${event.capacity} going`;
 }
 
+/** How full the event is, as a percentage, or null when it has no limit. */
+function fillPercent(event: EventCardData): number | null {
+    if (event.capacity === null || event.capacity === 0) {
+        return null;
+    }
+
+    return Math.min(100, Math.round((event.goingCount / event.capacity) * 100));
+}
+
+const greeting = computed(() => {
+    const hour = new Date().getHours();
+
+    if (hour < 12) {
+        return 'Good morning';
+    }
+
+    return hour < 18 ? 'Good afternoon' : 'Good evening';
+});
+
+const today = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+});
+
+const hostingCount = computed(
+    () =>
+        props.upcomingEvents.filter((event) => event.role === 'hosting').length,
+);
+
+const hasInvitations = computed(() => props.awaitingReply.length > 0);
+
+/**
+ * Event columns grow with the screen. With the invitations column
+ * beside them there's less room, so the third column waits for 2xl. The
+ * next event spans the full row above the rest.
+ */
+const eventGridClasses = computed(() =>
+    hasInvitations.value
+        ? 'sm:grid-cols-2 2xl:grid-cols-3'
+        : 'sm:grid-cols-2 xl:grid-cols-3',
+);
+
 const creatingEvent = ref(false);
+
+/**
+ * The create button on other pages links here with ?create=1. Open the
+ * modal, then drop the flag so a refresh doesn't open it again.
+ */
+onMounted(() => {
+    const url = new URL(window.location.href);
+
+    if (url.searchParams.has('create')) {
+        creatingEvent.value = true;
+        url.searchParams.delete('create');
+        window.history.replaceState(window.history.state, '', url);
+    }
+});
 
 const leavingEventId = ref<number | null>(null);
 const leaveForm = useForm({});
@@ -69,9 +131,15 @@ const activeTab = ref<EventsTab>('upcoming');
 const loadingPast = ref(false);
 const loadingCancelled = ref(false);
 
-const activeTabClasses =
-    'border-b-2 border-brand pb-0.5 font-medium text-white';
-const inactiveTabClasses = 'text-neutral-500 hover:text-neutral-300';
+const tabOptions = computed(() => [
+    {
+        value: 'upcoming' as const,
+        label: 'Upcoming',
+        count: props.upcomingEvents.length,
+    },
+    { value: 'past' as const, label: 'Past' },
+    { value: 'canceled' as const, label: 'Canceled' },
+]);
 
 function selectTab(tab: EventsTab) {
     activeTab.value = tab;
@@ -82,6 +150,42 @@ function selectTab(tab: EventsTab) {
         fetchCancelled(1);
     }
 }
+
+const selectedTab = computed({
+    get: () => activeTab.value,
+    set: (tab: EventsTab) => selectTab(tab),
+});
+
+/** The paginated list behind the Past or Canceled tab. */
+const archive = computed<{
+    events: PaginatedEvents | undefined;
+    loading: boolean;
+    emptyTitle: string;
+    emptyIcon: string;
+    fetch: (pageNumber: number) => void;
+} | null>(() => {
+    if (activeTab.value === 'past') {
+        return {
+            events: pastEvents.value,
+            loading: loadingPast.value,
+            emptyTitle: 'No past events yet',
+            emptyIcon: 'history',
+            fetch: fetchPast,
+        };
+    }
+
+    if (activeTab.value === 'canceled') {
+        return {
+            events: cancelledEvents.value,
+            loading: loadingCancelled.value,
+            emptyTitle: 'No canceled events',
+            emptyIcon: 'calendar-off',
+            fetch: fetchCancelled,
+        };
+    }
+
+    return null;
+});
 
 function fetchPast(pageNumber: number) {
     loadingPast.value = true;
@@ -126,137 +230,160 @@ function fetchCancelled(pageNumber: number) {
         @close="creatingEvent = false"
     />
 
-    <AppLayout>
-        <div v-if="status" class="mx-auto mt-4 max-w-6xl px-4">
+    <AppLayout :create-event="() => (creatingEvent = true)">
+        <div class="shell pt-8 sm:pt-12">
             <div
-                class="rounded-md bg-brand/10 px-3 py-2 text-sm text-emerald-400"
+                v-if="status"
+                class="mb-6 flex items-center gap-2 rounded-2xl bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200 ring-1 ring-emerald-300/20"
+                role="status"
             >
+                <i class="ti ti-circle-check text-lg" aria-hidden="true" />
                 {{ status }}
             </div>
-        </div>
 
-        <div
-            class="mx-auto grid max-w-6xl grid-cols-1 gap-4 p-4 lg:grid-cols-[2fr_1fr]"
-        >
-            <section>
-                <div
-                    class="mb-3 flex items-center justify-between border-b border-neutral-800"
-                >
-                    <div class="flex gap-4 text-sm">
-                        <button
-                            type="button"
-                            :class="
-                                activeTab === 'upcoming'
-                                    ? activeTabClasses
-                                    : inactiveTabClasses
-                            "
-                            @click="selectTab('upcoming')"
-                        >
-                            Upcoming
-                        </button>
-                        <button
-                            type="button"
-                            :class="
-                                activeTab === 'past'
-                                    ? activeTabClasses
-                                    : inactiveTabClasses
-                            "
-                            @click="selectTab('past')"
-                        >
-                            Past
-                        </button>
-                        <button
-                            type="button"
-                            :class="
-                                activeTab === 'canceled'
-                                    ? activeTabClasses
-                                    : inactiveTabClasses
-                            "
-                            @click="selectTab('canceled')"
-                        >
-                            Canceled
-                        </button>
-                    </div>
-                    <button
-                        type="button"
-                        class="mb-0.5 rounded-md border border-neutral-700 px-2.5 py-1.5 text-xs text-white hover:border-neutral-500"
-                        @click="creatingEvent = true"
+            <section
+                class="grid grid-cols-1 items-end gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] 2xl:grid-cols-[minmax(0,1fr)_30rem]"
+            >
+                <div>
+                    <p class="eyebrow">{{ today }}</p>
+                    <h1
+                        class="mt-2 text-4xl font-bold tracking-tight text-balance text-white sm:text-5xl 2xl:text-6xl"
                     >
-                        + Create event
-                    </button>
+                        {{ greeting }}, {{ firstName }}
+                    </h1>
+                    <dl class="mt-5 flex flex-wrap gap-2">
+                        <div
+                            class="flex items-baseline gap-2 rounded-full bg-white/[0.04] px-4 py-2 ring-1 ring-white/10"
+                        >
+                            <dt class="sr-only">Upcoming events</dt>
+                            <dd
+                                class="text-lg font-bold text-white tabular-nums"
+                            >
+                                {{ upcomingEvents.length }}
+                            </dd>
+                            <span class="text-sm text-neutral-400"
+                                >upcoming</span
+                            >
+                        </div>
+                        <div
+                            class="flex items-baseline gap-2 rounded-full bg-white/[0.04] px-4 py-2 ring-1 ring-white/10"
+                        >
+                            <dt class="sr-only">Events you're hosting</dt>
+                            <dd
+                                class="text-lg font-bold text-white tabular-nums"
+                            >
+                                {{ hostingCount }}
+                            </dd>
+                            <span class="text-sm text-neutral-400"
+                                >hosting</span
+                            >
+                        </div>
+                        <div
+                            v-if="hasInvitations"
+                            class="flex items-baseline gap-2 rounded-full bg-amber-400/10 px-4 py-2 ring-1 ring-amber-300/25"
+                        >
+                            <dt class="sr-only">Invitations awaiting reply</dt>
+                            <dd
+                                class="text-lg font-bold text-amber-200 tabular-nums"
+                            >
+                                {{ awaitingReply.length }}
+                            </dd>
+                            <span class="text-sm text-neutral-400"
+                                >awaiting reply</span
+                            >
+                        </div>
+                        <div
+                            v-else
+                            class="flex items-center gap-2 rounded-full bg-emerald-400/[0.07] px-4 py-2 ring-1 ring-emerald-300/20"
+                        >
+                            <dt class="sr-only">Invitations awaiting reply</dt>
+                            <i
+                                class="ti ti-mail-check text-lg text-emerald-300"
+                                aria-hidden="true"
+                            />
+                            <dd class="text-sm text-emerald-100/80">
+                                No invitations waiting
+                            </dd>
+                        </div>
+                    </dl>
                 </div>
 
-                <template v-if="activeTab === 'upcoming'">
-                    <div
-                        v-if="props.upcomingEvents.length === 0"
-                        class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
-                    >
-                        No upcoming events yet.
-                    </div>
-                    <div v-else class="space-y-4">
-                        <EventCard
-                            v-for="event in props.upcomingEvents"
-                            :key="event.id"
-                            :event="event"
-                        >
-                            <template #badge>
-                                <span
-                                    class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                    :class="eventBadges[event.role].classes"
-                                >
-                                    {{ eventBadges[event.role].label }}
-                                    <template
-                                        v-if="event.role === 'waitlisted'"
-                                    >
-                                        · #{{ event.waitlistPosition }}
-                                    </template>
-                                </span>
-                            </template>
-                            <p
-                                class="mt-4 flex items-center justify-between border-t border-card-border pt-4 text-sm text-card-muted"
-                            >
-                                <span
-                                    >{{ event.hostName }} ·
-                                    {{ attendance(event) }}</span
-                                >
-                                <button
-                                    v-if="event.role !== 'hosting'"
-                                    type="button"
-                                    class="shrink-0 text-sm font-semibold text-card-accent hover:text-card-accent-hover"
-                                    @click="confirmLeave(event.id)"
-                                >
-                                    Leave event
-                                </button>
-                            </p>
-                        </EventCard>
-                    </div>
-                </template>
+                <CreateEventButton
+                    variant="hero"
+                    @click="creatingEvent = true"
+                />
+            </section>
 
-                <template v-else-if="activeTab === 'past'">
+            <div
+                class="mt-12 grid grid-cols-1 gap-8 xl:gap-10"
+                :class="{
+                    'lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]':
+                        hasInvitations,
+                }"
+            >
+                <section aria-labelledby="your-events-heading">
                     <div
-                        v-if="loadingPast"
-                        class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
+                        class="mb-4 flex flex-wrap items-center justify-between gap-3"
                     >
-                        Loading…
-                    </div>
-                    <template v-else-if="pastEvents">
-                        <div
-                            v-if="pastEvents.data.length === 0"
-                            class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
+                        <h2
+                            id="your-events-heading"
+                            class="text-xl font-semibold tracking-tight text-white"
                         >
-                            No past events.
-                        </div>
-                        <div v-else class="space-y-4">
+                            Your events
+                        </h2>
+                        <SegmentedControl
+                            v-model="selectedTab"
+                            :options="tabOptions"
+                            label="Which events to show"
+                        />
+                    </div>
+
+                    <template v-if="activeTab === 'upcoming'">
+                        <EmptyState
+                            v-if="upcomingEvents.length === 0"
+                            icon="calendar-plus"
+                            title="Nothing on the calendar yet"
+                            description="Host something and invite your people. Events you're invited to show up here too."
+                        >
+                            <button
+                                type="button"
+                                class="btn btn-primary"
+                                @click="creatingEvent = true"
+                            >
+                                <i class="ti ti-plus" aria-hidden="true" />
+                                Create an event
+                            </button>
+                        </EmptyState>
+
+                        <TransitionGroup
+                            v-else
+                            tag="div"
+                            class="grid grid-cols-1 gap-5"
+                            :class="eventGridClasses"
+                            enter-active-class="transition duration-300 ease-out"
+                            enter-from-class="opacity-0 translate-y-2"
+                            leave-active-class="transition duration-200 ease-in"
+                            leave-to-class="opacity-0 scale-95"
+                        >
                             <EventCard
-                                v-for="event in pastEvents.data"
+                                v-for="(event, index) in upcomingEvents"
                                 :key="event.id"
                                 :event="event"
+                                :featured="index === 0"
+                                :class="{ 'col-span-full': index === 0 }"
                             >
                                 <template #badge>
                                     <span
-                                        class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
                                         :class="eventBadges[event.role].classes"
                                     >
+                                        <i
+                                            :class="[
+                                                'ti',
+                                                `ti-${eventBadges[event.role].icon}`,
+                                            ]"
+                                            aria-hidden="true"
+                                        />
                                         {{ eventBadges[event.role].label }}
                                         <template
                                             v-if="event.role === 'waitlisted'"
@@ -265,220 +392,286 @@ function fetchCancelled(pageNumber: number) {
                                         </template>
                                     </span>
                                 </template>
-                                <p
-                                    class="mt-4 border-t border-card-border pt-4 text-sm text-card-muted"
-                                >
-                                    {{ event.hostName }} ·
-                                    {{ attendance(event) }}
-                                </p>
-                            </EventCard>
-                        </div>
-                        <div
-                            v-if="pastEvents.last_page > 1"
-                            class="mt-3 flex items-center justify-between text-sm text-neutral-400"
-                        >
-                            <button
-                                type="button"
-                                class="disabled:opacity-40"
-                                :disabled="pastEvents.current_page <= 1"
-                                @click="fetchPast(pastEvents.current_page - 1)"
-                            >
-                                Previous
-                            </button>
-                            <span
-                                >Page {{ pastEvents.current_page }} of
-                                {{ pastEvents.last_page }}</span
-                            >
-                            <button
-                                type="button"
-                                class="disabled:opacity-40"
-                                :disabled="
-                                    pastEvents.current_page >=
-                                    pastEvents.last_page
-                                "
-                                @click="fetchPast(pastEvents.current_page + 1)"
-                            >
-                                Next
-                            </button>
-                        </div>
-                    </template>
-                </template>
 
-                <template v-else-if="activeTab === 'canceled'">
-                    <div
-                        v-if="loadingCancelled"
-                        class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
-                    >
-                        Loading…
-                    </div>
-                    <template v-else-if="cancelledEvents">
-                        <div
-                            v-if="cancelledEvents.data.length === 0"
-                            class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
-                        >
-                            No canceled events.
-                        </div>
-                        <div v-else class="space-y-4">
-                            <EventCard
-                                v-for="event in cancelledEvents.data"
-                                :key="event.id"
-                                :event="event"
-                            >
-                                <template #badge>
-                                    <span
-                                        class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                        :class="eventBadges[event.role].classes"
+                                <div
+                                    class="mt-4 border-t border-white/[0.06] pt-3"
+                                >
+                                    <div
+                                        class="flex items-center justify-between gap-3 text-sm"
                                     >
-                                        {{ eventBadges[event.role].label }}
-                                    </span>
-                                </template>
-                                <p
-                                    class="mt-4 border-t border-card-border pt-4 text-sm text-card-muted"
-                                >
-                                    {{ event.hostName }} ·
-                                    {{ attendance(event) }}
-                                    <br />
-                                    Canceled {{ event.cancelledAt }}
-                                </p>
+                                        <span
+                                            class="min-w-0 truncate text-neutral-400"
+                                        >
+                                            <template
+                                                v-if="event.role === 'hosting'"
+                                                >Hosted by you</template
+                                            >
+                                            <template v-else
+                                                >Hosted by
+                                                {{ event.hostName }}</template
+                                            >
+                                            ·
+                                            <span class="text-neutral-200">{{
+                                                attendance(event)
+                                            }}</span>
+                                        </span>
+                                        <button
+                                            v-if="event.role !== 'hosting'"
+                                            type="button"
+                                            class="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
+                                            @click="confirmLeave(event.id)"
+                                        >
+                                            Leave
+                                        </button>
+                                    </div>
+                                    <div
+                                        v-if="fillPercent(event) !== null"
+                                        class="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.06]"
+                                        role="presentation"
+                                    >
+                                        <div
+                                            class="h-full rounded-full transition-[width] duration-500"
+                                            :class="
+                                                fillPercent(event) === 100
+                                                    ? 'bg-amber-400'
+                                                    : 'bg-gradient-to-r from-emerald-400 to-teal-400'
+                                            "
+                                            :style="{
+                                                width: `${fillPercent(event)}%`,
+                                            }"
+                                        />
+                                    </div>
+                                </div>
                             </EventCard>
-                        </div>
-                        <div
-                            v-if="cancelledEvents.last_page > 1"
-                            class="mt-3 flex items-center justify-between text-sm text-neutral-400"
-                        >
-                            <button
-                                type="button"
-                                class="disabled:opacity-40"
-                                :disabled="cancelledEvents.current_page <= 1"
-                                @click="
-                                    fetchCancelled(
-                                        cancelledEvents.current_page - 1,
-                                    )
-                                "
-                            >
-                                Previous
-                            </button>
-                            <span
-                                >Page {{ cancelledEvents.current_page }} of
-                                {{ cancelledEvents.last_page }}</span
-                            >
-                            <button
-                                type="button"
-                                class="disabled:opacity-40"
-                                :disabled="
-                                    cancelledEvents.current_page >=
-                                    cancelledEvents.last_page
-                                "
-                                @click="
-                                    fetchCancelled(
-                                        cancelledEvents.current_page + 1,
-                                    )
-                                "
-                            >
-                                Next
-                            </button>
-                        </div>
+                        </TransitionGroup>
                     </template>
-                </template>
-            </section>
 
-            <section>
-                <h2 class="mb-3 text-base font-medium text-white">
-                    Awaiting your reply
-                    <span class="ml-1 text-sm text-neutral-500">{{
-                        props.awaitingReply.length
-                    }}</span>
-                </h2>
-
-                <div
-                    v-if="props.awaitingReply.length === 0"
-                    class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500"
-                >
-                    No invitations awaiting your reply.
-                </div>
-                <div v-else class="space-y-4">
-                    <EventCard
-                        v-for="event in props.awaitingReply"
-                        :key="event.id"
-                        :event="event"
-                        hide-location
-                    >
-                        <p
-                            class="mt-4 border-t border-card-border pt-4 text-sm text-card-muted"
+                    <template v-else-if="archive">
+                        <div
+                            v-if="archive.loading || !archive.events"
+                            class="grid grid-cols-1 gap-5"
+                            :class="eventGridClasses"
+                            aria-busy="true"
                         >
-                            {{ event.hostName }} · {{ attendance(event) }}
-                        </p>
-                        <div class="mt-4 flex gap-2">
-                            <Form
-                                v-bind="invitation.accept.form(event.id)"
-                                #default="{ processing }"
-                            >
-                                <button
-                                    type="submit"
-                                    :disabled="processing"
-                                    class="rounded-lg bg-card-accent px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-card-accent-hover disabled:opacity-60"
-                                >
-                                    Accept
-                                </button>
-                            </Form>
-                            <Form
-                                v-bind="invitation.decline.form(event.id)"
-                                #default="{ processing }"
-                            >
-                                <button
-                                    type="submit"
-                                    :disabled="processing"
-                                    class="rounded-lg border border-card-border px-4 py-2 text-sm font-semibold transition-colors hover:bg-card-tile disabled:opacity-60"
-                                >
-                                    Decline
-                                </button>
-                            </Form>
+                            <div
+                                v-for="n in 2"
+                                :key="n"
+                                class="h-64 animate-pulse rounded-3xl bg-white/[0.04] ring-1 ring-white/[0.06]"
+                            />
                         </div>
-                    </EventCard>
-                </div>
-            </section>
+                        <template v-else>
+                            <EmptyState
+                                v-if="archive.events.data.length === 0"
+                                :icon="archive.emptyIcon"
+                                :title="archive.emptyTitle"
+                            />
+                            <div
+                                v-else
+                                class="grid grid-cols-1 gap-5"
+                                :class="eventGridClasses"
+                            >
+                                <EventCard
+                                    v-for="event in archive.events.data"
+                                    :key="event.id"
+                                    :event="event"
+                                    muted
+                                >
+                                    <template #badge>
+                                        <span
+                                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                            :class="
+                                                eventBadges[event.role].classes
+                                            "
+                                        >
+                                            <i
+                                                :class="[
+                                                    'ti',
+                                                    `ti-${eventBadges[event.role].icon}`,
+                                                ]"
+                                                aria-hidden="true"
+                                            />
+                                            {{ eventBadges[event.role].label }}
+                                            <template
+                                                v-if="
+                                                    activeTab === 'past' &&
+                                                    event.role === 'waitlisted'
+                                                "
+                                            >
+                                                · #{{ event.waitlistPosition }}
+                                            </template>
+                                        </span>
+                                    </template>
+                                    <p
+                                        class="mt-4 border-t border-white/[0.06] pt-3 text-sm text-neutral-400"
+                                    >
+                                        Hosted by {{ event.hostName }} ·
+                                        {{ attendance(event) }}
+                                        <span
+                                            v-if="
+                                                activeTab === 'canceled' &&
+                                                event.cancelledAt
+                                            "
+                                            class="mt-1 flex items-center gap-1 text-red-300/80"
+                                        >
+                                            <i
+                                                class="ti ti-ban"
+                                                aria-hidden="true"
+                                            />
+                                            Canceled {{ event.cancelledAt }}
+                                        </span>
+                                    </p>
+                                </EventCard>
+                            </div>
+
+                            <nav
+                                v-if="archive.events.last_page > 1"
+                                class="mt-6 flex items-center justify-between gap-3"
+                                aria-label="Pagination"
+                            >
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary"
+                                    :disabled="archive.events.current_page <= 1"
+                                    @click="
+                                        archive.fetch(
+                                            archive.events.current_page - 1,
+                                        )
+                                    "
+                                >
+                                    <i
+                                        class="ti ti-chevron-left"
+                                        aria-hidden="true"
+                                    />
+                                    Previous
+                                </button>
+                                <span class="text-sm text-neutral-500"
+                                    >Page {{ archive.events.current_page }} of
+                                    {{ archive.events.last_page }}</span
+                                >
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary"
+                                    :disabled="
+                                        archive.events.current_page >=
+                                        archive.events.last_page
+                                    "
+                                    @click="
+                                        archive.fetch(
+                                            archive.events.current_page + 1,
+                                        )
+                                    "
+                                >
+                                    Next
+                                    <i
+                                        class="ti ti-chevron-right"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </nav>
+                        </template>
+                    </template>
+                </section>
+
+                <aside
+                    v-if="hasInvitations"
+                    class="lg:sticky lg:top-24 lg:self-start"
+                    aria-labelledby="awaiting-heading"
+                >
+                    <div class="mb-4 flex items-center gap-2">
+                        <h2
+                            id="awaiting-heading"
+                            class="text-xl font-semibold tracking-tight text-white"
+                        >
+                            Awaiting your reply
+                        </h2>
+                        <span
+                            v-if="awaitingReply.length > 0"
+                            class="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-200 tabular-nums ring-1 ring-amber-300/25"
+                            >{{ awaitingReply.length }}</span
+                        >
+                    </div>
+
+                    <TransitionGroup
+                        tag="div"
+                        class="space-y-4"
+                        enter-active-class="transition duration-300 ease-out"
+                        enter-from-class="opacity-0 translate-y-2"
+                        leave-active-class="transition duration-200 ease-in"
+                        leave-to-class="opacity-0 scale-95"
+                    >
+                        <EventCard
+                            v-for="event in awaitingReply"
+                            :key="event.id"
+                            :event="event"
+                            hide-location
+                            compact
+                        >
+                            <p class="mt-1 text-sm text-neutral-500">
+                                {{ event.hostName }} ·
+                                {{ attendance(event) }}
+                            </p>
+                            <div class="mt-4 grid grid-cols-2 gap-2">
+                                <Form
+                                    v-bind="invitation.accept.form(event.id)"
+                                    #default="{ processing }"
+                                >
+                                    <button
+                                        type="submit"
+                                        :disabled="processing"
+                                        class="btn w-full btn-primary"
+                                    >
+                                        <i
+                                            :class="[
+                                                'ti',
+                                                processing
+                                                    ? 'ti-loader-2 animate-spin'
+                                                    : 'ti-check',
+                                            ]"
+                                            aria-hidden="true"
+                                        />
+                                        Going
+                                    </button>
+                                </Form>
+                                <Form
+                                    v-bind="invitation.decline.form(event.id)"
+                                    #default="{ processing }"
+                                >
+                                    <button
+                                        type="submit"
+                                        :disabled="processing"
+                                        class="btn w-full btn-secondary"
+                                    >
+                                        Can't go
+                                    </button>
+                                </Form>
+                            </div>
+                        </EventCard>
+                    </TransitionGroup>
+
+                    <p
+                        v-if="awaitingReply.length > 0"
+                        class="mt-3 px-1 text-xs text-neutral-500"
+                    >
+                        Replies help hosts plan. Unanswered invites stay here
+                        until the event passes.
+                    </p>
+                </aside>
+            </div>
         </div>
 
-        <Teleport to="body">
-            <div
-                v-if="leavingEvent"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="cancelLeave"
-            >
-                <div
-                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-                >
-                    <h2 class="mb-2 text-base font-medium text-white">
-                        Leave event
-                    </h2>
-                    <p class="mb-4 text-sm text-neutral-400">
-                        Leave {{ leavingEvent.name }}? If there's a waitlist,
-                        your spot will go to the next person in line.
-                    </p>
-
-                    <div class="flex justify-end gap-3">
-                        <button
-                            type="button"
-                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                            @click="cancelLeave"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            :disabled="leaveForm.processing"
-                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
-                            @click="leaveEvent"
-                        >
-                            {{
-                                leaveForm.processing
-                                    ? 'Leaving…'
-                                    : 'Leave event'
-                            }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
+        <ConfirmDialog
+            :open="leavingEvent !== undefined"
+            title="Leave this event?"
+            confirm-label="Leave event"
+            processing-label="Leaving…"
+            :processing="leaveForm.processing"
+            icon="door-exit"
+            @confirm="leaveEvent"
+            @cancel="cancelLeave"
+        >
+            Leave <span class="font-semibold">{{ leavingEvent?.name }}</span
+            >? If there's a waitlist, your spot will go to the next person in
+            line.
+        </ConfirmDialog>
     </AppLayout>
 </template>

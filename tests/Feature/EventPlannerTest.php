@@ -418,6 +418,22 @@ test('a failed cover generation stores nothing', function () {
     expect(Storage::disk('public')->allFiles())->toBe([]);
 });
 
+test('out-of-credit or rejected-key AI errors report AI as unavailable, without leaking Google\'s message', function (int $geminiStatus) {
+    Storage::fake('public');
+    Http::fake(['gemini.test/*' => Http::response(['error' => ['message' => 'Your prepayment credits are depleted.']], $geminiStatus)]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/event-planner/cover', ['theme' => 'pool party'])
+        ->assertStatus(503)
+        ->assertJsonMissing(['message' => 'Your prepayment credits are depleted.']);
+
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+})->with([
+    'credits depleted' => 402,
+    'invalid key' => 401,
+    'key not allowed' => 403,
+]);
+
 test('venue photos redirect to Google without exposing the server key', function () {
     Http::fake(['places.test/*' => Http::response(['photoUri' => 'https://lh3.googleusercontent.com/photo123'])]);
 

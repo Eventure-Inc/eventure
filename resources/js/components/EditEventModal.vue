@@ -3,7 +3,7 @@ import { addMinutesToDateTime } from '@/lib/utils';
 import { update } from '@/routes/events';
 import type { EventCoverPreset, EventDetail } from '@/types';
 import { useForm } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import EventCoverPicker from '@/components/EventCoverPicker.vue';
 import EventLocationField from '@/components/EventLocationField.vue';
 
@@ -16,11 +16,9 @@ const emit = defineEmits<{
     close: [];
 }>();
 
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
-
-const durationInputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 py-2 pl-3 pr-16 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
+const sectionClasses = 'surface p-5 sm:p-6';
+const sectionHeadingClasses =
+    'mb-3 flex items-center gap-2 text-sm font-semibold text-white';
 
 const reminderOptions = [
     { label: '15 minutes before', minutes: 15 },
@@ -79,6 +77,25 @@ watch(
     },
 );
 
+/**
+ * Escape closes the dialog, except while typing in a field, where Escape
+ * may be dismissing a browser picker or place suggestions, and closing
+ * would throw away unsaved edits.
+ */
+function onKeydown(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    const isTyping =
+        target !== null &&
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+
+    if (event.key === 'Escape' && !isTyping && !event.defaultPrevented) {
+        emit('close');
+    }
+}
+
+onMounted(() => document.addEventListener('keydown', onKeydown));
+onUnmounted(() => document.removeEventListener('keydown', onKeydown));
+
 function submit() {
     // PHP only parses uploaded files on POST, so the update is sent as a
     // POST that Laravel treats as a PATCH.
@@ -113,11 +130,35 @@ function submit() {
 
 <template>
     <div
-        class="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+        class="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-4"
         @click.self="emit('close')"
     >
-        <form class="my-8 w-full max-w-2xl space-y-3" @submit.prevent="submit">
-            <h2 class="text-xl font-semibold text-white">Edit event</h2>
+        <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-event-title"
+            class="my-6 w-full max-w-2xl animate-rise space-y-3 sm:my-10"
+            @submit.prevent="submit"
+        >
+            <header class="flex items-start justify-between gap-4 px-1 pb-1">
+                <div class="min-w-0">
+                    <p class="eyebrow">Edit event</p>
+                    <h2
+                        id="edit-event-title"
+                        class="mt-1.5 truncate text-2xl font-bold tracking-tight text-white"
+                    >
+                        {{ event.name }}
+                    </h2>
+                </div>
+                <button
+                    type="button"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300"
+                    aria-label="Close"
+                    @click="emit('close')"
+                >
+                    <i class="ti ti-x text-xl" aria-hidden="true" />
+                </button>
+            </header>
 
             <EventCoverPicker
                 v-model:file="form.cover_image"
@@ -127,93 +168,106 @@ function submit() {
                 :error="form.errors.cover_image"
             />
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <label class="mb-1 block text-xs text-neutral-400"
+            <section :class="sectionClasses">
+                <label
+                    for="edit-event-name"
+                    class="mb-1.5 block text-xs text-neutral-400"
                     >Event name</label
                 >
                 <input
+                    id="edit-event-name"
                     v-model="form.name"
                     required
                     placeholder="Friday board game night"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p v-if="form.errors.name" class="mt-1 text-xs text-red-400">
                     {{ form.errors.name }}
                 </p>
 
-                <label class="mt-3 mb-1 block text-xs text-neutral-400"
+                <label
+                    for="edit-event-description"
+                    class="mt-4 mb-1.5 block text-xs text-neutral-400"
                     >Description</label
                 >
                 <textarea
+                    id="edit-event-description"
                     v-model="form.description"
                     rows="3"
                     placeholder="Bring a game if you have one. Snacks provided."
-                    :class="inputClasses"
+                    class="field resize-y"
                 />
+                <p
+                    v-if="form.errors.description"
+                    class="mt-1 text-xs text-red-400"
+                >
+                    {{ form.errors.description }}
+                </p>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">When</h3>
+            <section :class="sectionClasses">
+                <h3 :class="sectionHeadingClasses">
+                    <i
+                        class="ti ti-calendar-event text-emerald-300"
+                        aria-hidden="true"
+                    />
+                    When
+                </h3>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label class="mb-1 block text-xs text-neutral-400"
+                        <label
+                            for="edit-event-date"
+                            class="mb-1.5 block text-xs text-neutral-400"
                             >Date</label
                         >
                         <input
+                            id="edit-event-date"
                             v-model="form.date"
                             type="date"
                             required
-                            :class="inputClasses"
+                            class="field"
                         />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs text-neutral-400"
+                        <label
+                            for="edit-event-start"
+                            class="mb-1.5 block text-xs text-neutral-400"
                             >Starts</label
                         >
                         <input
+                            id="edit-event-start"
                             v-model="form.start_time"
                             type="time"
                             required
-                            :class="inputClasses"
+                            class="field"
                         />
                     </div>
                 </div>
 
-                <div class="mt-3">
-                    <div class="mb-1 flex items-center justify-between">
-                        <label class="block text-xs text-neutral-400">{{
+                <div class="mt-4">
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <span class="text-xs text-neutral-400">{{
                             endMode === 'time' ? 'Ends' : 'Duration'
-                        }}</label>
+                        }}</span>
                         <div
-                            class="flex overflow-hidden rounded-md border border-neutral-700 text-xs"
+                            class="inline-flex gap-0.5 rounded-full bg-white/[0.04] p-0.5 text-xs ring-1 ring-white/10"
+                            role="group"
+                            aria-label="Set the end by"
                         >
                             <button
+                                v-for="mode in ['time', 'duration'] as const"
+                                :key="mode"
                                 type="button"
-                                class="px-2 py-0.5"
+                                class="rounded-full px-2.5 py-1 font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300"
                                 :class="
-                                    endMode === 'time'
-                                        ? 'bg-brand text-white'
+                                    endMode === mode
+                                        ? 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/30'
                                         : 'text-neutral-400 hover:text-white'
                                 "
-                                @click="endMode = 'time'"
+                                :aria-pressed="endMode === mode"
+                                @click="endMode = mode"
                             >
-                                Time
-                            </button>
-                            <button
-                                type="button"
-                                class="px-2 py-0.5"
-                                :class="
-                                    endMode === 'duration'
-                                        ? 'bg-brand text-white'
-                                        : 'text-neutral-400 hover:text-white'
-                                "
-                                @click="endMode = 'duration'"
-                            >
-                                Duration
+                                {{ mode }}
                             </button>
                         </div>
                     </div>
@@ -226,13 +280,15 @@ function submit() {
                             v-model="form.end_date"
                             type="date"
                             required
-                            :class="inputClasses"
+                            aria-label="End date"
+                            class="field"
                         />
                         <input
                             v-model="form.end_time"
                             type="time"
                             required
-                            :class="inputClasses"
+                            aria-label="End time"
+                            class="field"
                         />
                     </div>
                     <div v-else class="grid grid-cols-2 gap-3">
@@ -241,10 +297,11 @@ function submit() {
                                 v-model.number="durationHours"
                                 type="number"
                                 min="0"
-                                :class="durationInputClasses"
+                                aria-label="Duration hours"
+                                class="field pr-16"
                             />
                             <span
-                                class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500"
+                                class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-neutral-500"
                                 >hours</span
                             >
                         </div>
@@ -254,10 +311,11 @@ function submit() {
                                 type="number"
                                 min="0"
                                 max="59"
-                                :class="durationInputClasses"
+                                aria-label="Duration minutes"
+                                class="field pr-16"
                             />
                             <span
-                                class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500"
+                                class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-neutral-500"
                                 >minutes</span
                             >
                         </div>
@@ -272,10 +330,14 @@ function submit() {
                 </p>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">Where</h3>
+            <section :class="sectionClasses">
+                <h3 :class="sectionHeadingClasses">
+                    <i
+                        class="ti ti-map-pin text-emerald-300"
+                        aria-hidden="true"
+                    />
+                    Where
+                </h3>
                 <EventLocationField
                     v-model:location="form.location"
                     v-model:location-type="form.location_type"
@@ -287,27 +349,38 @@ function submit() {
                 />
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">Options</h3>
+            <section :class="sectionClasses">
+                <h3 :class="sectionHeadingClasses">
+                    <i
+                        class="ti ti-adjustments-horizontal text-emerald-300"
+                        aria-hidden="true"
+                    />
+                    Options
+                </h3>
                 <div class="flex items-center justify-between gap-3">
-                    <label class="flex items-center gap-2 text-sm text-white">
-                        <input v-model="form.limit_capacity" type="checkbox" />
+                    <label
+                        class="flex items-center gap-2.5 text-sm text-neutral-200"
+                    >
+                        <input
+                            v-model="form.limit_capacity"
+                            type="checkbox"
+                            class="size-4 rounded accent-emerald-400"
+                        />
                         Limit how many people can come
                     </label>
                     <input
                         v-model.number="form.capacity"
                         type="number"
                         min="1"
+                        aria-label="Capacity"
                         :disabled="!form.limit_capacity"
                         :placeholder="
                             form.limit_capacity ? 'How many?' : 'No limit'
                         "
-                        class="w-28 rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 disabled:opacity-50"
+                        class="field w-28 shrink-0"
                     />
                 </div>
-                <p class="mt-1 text-xs text-neutral-500">
+                <p class="mt-2 text-xs text-neutral-500">
                     Lowering the limit below how many are already going moves
                     the most recently confirmed people to the waitlist.
                 </p>
@@ -319,12 +392,17 @@ function submit() {
                 </p>
 
                 <div
-                    class="mt-3 flex items-center justify-between border-t border-neutral-800 pt-3"
+                    class="mt-4 flex flex-col gap-2 border-t border-white/[0.07] pt-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <label class="text-sm text-white">Remind everyone</label>
+                    <label
+                        for="edit-event-reminder"
+                        class="text-sm text-neutral-200"
+                        >Remind everyone</label
+                    >
                     <select
+                        id="edit-event-reminder"
                         v-model.number="form.reminder_offset"
-                        class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white"
+                        class="field sm:w-auto"
                     >
                         <option
                             v-for="option in reminderOptions"
@@ -337,26 +415,38 @@ function submit() {
                 </div>
             </section>
 
-            <p class="text-xs text-neutral-500">
-                Attendees and waitlisted invitees will be notified of any
-                changes a few minutes after you're done editing.
-            </p>
-
-            <div class="flex items-center justify-between">
-                <button
-                    type="button"
-                    class="text-sm text-neutral-400 hover:text-white"
-                    @click="emit('close')"
-                >
-                    Cancel
-                </button>
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
-                >
-                    Save changes
-                </button>
+            <div
+                class="flex flex-col gap-4 surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+            >
+                <p class="flex items-start gap-2 text-xs text-neutral-500">
+                    <i
+                        class="ti ti-bell mt-px text-sm text-neutral-400"
+                        aria-hidden="true"
+                    />
+                    Attendees and waitlisted invitees will be notified of any
+                    changes a few minutes after you're done editing.
+                </p>
+                <div class="flex shrink-0 flex-col-reverse gap-2 sm:flex-row">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        @click="emit('close')"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        :disabled="form.processing"
+                        class="btn btn-primary"
+                    >
+                        <i
+                            v-if="form.processing"
+                            class="ti ti-loader-2 animate-spin"
+                            aria-hidden="true"
+                        />
+                        {{ form.processing ? 'Saving…' : 'Save changes' }}
+                    </button>
+                </div>
             </div>
         </form>
     </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import { eventBadges } from '@/lib/eventBadges';
-import { initials } from '@/lib/utils';
 import { destroy, store } from '@/routes/events/invitations';
 import type {
     EventDetail,
@@ -9,7 +10,7 @@ import type {
     InviteableConnection,
 } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps<{
     event: EventDetail;
@@ -21,8 +22,30 @@ const emit = defineEmits<{
     close: [];
 }>();
 
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
+const sectionClasses = 'surface p-5 sm:p-6';
+const sectionHeadingClasses =
+    'flex items-center gap-2 text-sm font-semibold text-white';
+
+/**
+ * Escape closes the dialog, unless a confirmation is open (it handles
+ * its own Escape) or focus is in the search field, where Escape clears it.
+ */
+function onKeydown(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    const isTyping = target !== null && target.tagName === 'INPUT';
+
+    if (
+        event.key === 'Escape' &&
+        confirming.value === null &&
+        !isTyping &&
+        !event.defaultPrevented
+    ) {
+        emit('close');
+    }
+}
+
+onMounted(() => document.addEventListener('keydown', onKeydown));
+onUnmounted(() => document.removeEventListener('keydown', onKeydown));
 
 function refreshRoster() {
     router.reload({
@@ -119,46 +142,86 @@ function submitInvite() {
 
 <template>
     <div
-        class="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+        class="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-4"
         @click.self="emit('close')"
     >
-        <div class="my-8 w-full max-w-2xl space-y-3">
-            <h2 class="text-xl font-semibold text-white">Manage invitations</h2>
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="manage-invitations-title"
+            class="my-6 w-full max-w-2xl animate-rise space-y-3 sm:my-10"
+        >
+            <header class="flex items-start justify-between gap-4 px-1 pb-1">
+                <div class="min-w-0">
+                    <p class="eyebrow">Manage invitations</p>
+                    <h2
+                        id="manage-invitations-title"
+                        class="mt-1.5 truncate text-2xl font-bold tracking-tight text-white"
+                    >
+                        {{ event.name }}
+                    </h2>
+                </div>
+                <button
+                    type="button"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300"
+                    aria-label="Close"
+                    @click="emit('close')"
+                >
+                    <i class="ti ti-x text-xl" aria-hidden="true" />
+                </button>
+            </header>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">
-                    Who's invited
-                </h3>
+            <section :class="sectionClasses">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                    <h3 :class="sectionHeadingClasses">
+                        <i
+                            class="ti ti-users text-emerald-300"
+                            aria-hidden="true"
+                        />
+                        Who's invited
+                    </h3>
+                    <span
+                        v-if="sortedInvitees.length > 0"
+                        class="text-xs text-neutral-500 tabular-nums"
+                        >{{ sortedInvitees.length }}
+                        {{
+                            sortedInvitees.length === 1 ? 'person' : 'people'
+                        }}</span
+                    >
+                </div>
 
                 <p
                     v-if="sortedInvitees.length === 0"
-                    class="text-sm text-neutral-500"
+                    class="rounded-xl bg-white/[0.03] px-4 py-6 text-center text-sm text-neutral-500 ring-1 ring-white/[0.06] ring-inset"
                 >
                     Nobody's been invited yet.
                 </p>
-                <div
+                <ul
                     v-else
-                    class="max-h-72 overflow-y-auto rounded-lg border border-neutral-800"
+                    class="max-h-72 space-y-0.5 overflow-y-auto rounded-xl bg-black/20 p-1.5 ring-1 ring-white/[0.06] ring-inset"
                 >
-                    <div
+                    <li
                         v-for="row in sortedInvitees"
                         :key="row.userId"
-                        class="flex items-center gap-3 border-b border-neutral-800 px-3 py-2 last:border-b-0"
+                        class="flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-white/[0.04]"
                     >
-                        <span
-                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-xs text-neutral-300"
-                        >
-                            {{ initials(row.firstName, row.lastName) }}
-                        </span>
+                        <UserAvatar
+                            :first-name="row.firstName"
+                            :last-name="row.lastName"
+                            :seed="row.userId"
+                            size="sm"
+                        />
                         <span class="flex-1 truncate text-sm text-white"
                             >{{ row.firstName }} {{ row.lastName }}</span
                         >
                         <span
-                            class="shrink-0 rounded-md px-2 py-0.5 text-xs"
+                            class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
                             :class="eventBadges[row.status].classes"
                         >
+                            <i
+                                :class="`ti ti-${eventBadges[row.status].icon}`"
+                                aria-hidden="true"
+                            />
                             {{ eventBadges[row.status].label }}
                             <template v-if="row.status === 'waitlisted'">
                                 · #{{ row.position }}
@@ -167,7 +230,7 @@ function submitInvite() {
                         <button
                             v-if="row.status === 'invited'"
                             type="button"
-                            class="shrink-0 text-xs text-neutral-400 hover:text-neutral-200"
+                            class="btn shrink-0 btn-ghost px-2.5 py-1 text-xs"
                             @click="confirmRevoke(row)"
                         >
                             Revoke
@@ -178,23 +241,28 @@ function submitInvite() {
                                 row.status === 'waitlisted'
                             "
                             type="button"
-                            class="shrink-0 text-xs text-red-400 hover:text-red-300"
+                            class="btn shrink-0 px-2.5 py-1 text-xs text-red-300 hover:bg-red-500/10 hover:text-red-200"
                             @click="confirmRemove(row)"
                         >
                             Remove
                         </button>
-                    </div>
-                </div>
+                    </li>
+                </ul>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <div class="mb-2 flex items-center justify-between">
-                    <h3 class="text-sm font-medium text-white">
+            <section :class="sectionClasses">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                    <h3 :class="sectionHeadingClasses">
+                        <i
+                            class="ti ti-user-plus text-emerald-300"
+                            aria-hidden="true"
+                        />
                         Invite more people
                     </h3>
-                    <span class="text-xs text-neutral-500">
+                    <span
+                        v-if="inviteableConnections.length > 0"
+                        class="text-xs text-neutral-500 tabular-nums"
+                    >
                         {{ inviteForm.invitee_ids.length }} of
                         {{ inviteableConnections.length }} selected
                     </span>
@@ -202,47 +270,60 @@ function submitInvite() {
 
                 <p
                     v-if="inviteableConnections.length === 0"
-                    class="text-sm text-neutral-500"
+                    class="rounded-xl bg-white/[0.03] px-4 py-6 text-center text-sm text-neutral-500 ring-1 ring-white/[0.06] ring-inset"
                 >
                     Everyone you can invite is already on the list.
                 </p>
 
                 <template v-else>
-                    <input
-                        v-model="search"
-                        type="search"
-                        placeholder="Filter your connections"
-                        :class="inputClasses"
-                    />
+                    <div class="relative">
+                        <i
+                            class="ti ti-search pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-neutral-500"
+                            aria-hidden="true"
+                        />
+                        <input
+                            v-model="search"
+                            type="search"
+                            placeholder="Filter your connections"
+                            aria-label="Filter your connections"
+                            class="field pl-10"
+                        />
+                    </div>
                     <div
-                        class="mt-2 max-h-72 overflow-y-auto rounded-lg border border-neutral-800"
+                        class="mt-2 max-h-72 space-y-0.5 overflow-y-auto rounded-xl bg-black/20 p-1.5 ring-1 ring-white/[0.06] ring-inset"
                     >
                         <label
                             v-for="person in visibleConnections"
                             :key="person.id"
-                            class="flex cursor-pointer items-center gap-3 border-b border-neutral-800 px-3 py-2 last:border-b-0"
+                            class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors"
                             :class="
                                 inviteForm.invitee_ids.includes(person.id)
-                                    ? 'bg-blue-950/50'
-                                    : ''
+                                    ? 'bg-emerald-400/10 ring-1 ring-emerald-300/25 ring-inset'
+                                    : 'hover:bg-white/[0.04]'
                             "
                         >
                             <input
                                 v-model="inviteForm.invitee_ids"
                                 type="checkbox"
                                 :value="person.id"
+                                class="size-4 rounded accent-emerald-400"
                             />
-                            <span
-                                class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-xs text-neutral-300"
-                            >
-                                {{
-                                    initials(person.firstName, person.lastName)
-                                }}
-                            </span>
-                            <span class="text-sm text-white">{{
+                            <UserAvatar
+                                :first-name="person.firstName"
+                                :last-name="person.lastName"
+                                :seed="person.id"
+                                size="sm"
+                            />
+                            <span class="truncate text-sm text-white">{{
                                 fullName(person)
                             }}</span>
                         </label>
+                        <p
+                            v-if="visibleConnections.length === 0"
+                            class="px-2.5 py-3 text-center text-sm text-neutral-500"
+                        >
+                            No connections match “{{ search }}”.
+                        </p>
                     </div>
                 </template>
                 <p
@@ -252,90 +333,84 @@ function submitInvite() {
                     {{ inviteForm.errors.invitee_ids }}
                 </p>
 
-                <div class="mt-3 flex justify-end">
+                <div
+                    v-if="inviteableConnections.length > 0"
+                    class="mt-4 flex justify-end"
+                >
                     <button
                         type="button"
                         :disabled="
                             inviteForm.processing ||
                             inviteForm.invitee_ids.length === 0
                         "
-                        class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                        class="btn btn-primary"
                         @click="submitInvite"
                     >
-                        Send invitations
+                        <i
+                            :class="
+                                inviteForm.processing
+                                    ? 'ti ti-loader-2 animate-spin'
+                                    : 'ti ti-send'
+                            "
+                            aria-hidden="true"
+                        />
+                        {{
+                            inviteForm.processing
+                                ? 'Sending…'
+                                : inviteForm.invitee_ids.length > 1
+                                  ? `Send ${inviteForm.invitee_ids.length} invitations`
+                                  : 'Send invitation'
+                        }}
                     </button>
                 </div>
             </section>
 
-            <div class="flex justify-end">
+            <div class="flex justify-end px-1">
                 <button
                     type="button"
-                    class="text-sm text-neutral-400 hover:text-white"
+                    class="btn btn-secondary"
                     @click="emit('close')"
                 >
-                    Close
+                    Done
                 </button>
             </div>
         </div>
     </div>
 
-    <Teleport to="body">
-        <div
-            v-if="confirming"
-            class="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4"
-            @click.self="cancelConfirm"
-        >
-            <div
-                class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
+    <ConfirmDialog
+        :open="confirming !== null"
+        :title="
+            confirming?.kind === 'revoke'
+                ? 'Revoke this invitation?'
+                : 'Remove from this event?'
+        "
+        :confirm-label="
+            confirming?.kind === 'revoke' ? 'Revoke invitation' : 'Remove'
+        "
+        :processing-label="
+            confirming?.kind === 'revoke' ? 'Revoking…' : 'Removing…'
+        "
+        :processing="removeForm.processing"
+        :icon="confirming?.kind === 'revoke' ? 'mail-x' : 'user-minus'"
+        @confirm="performConfirmedAction"
+        @cancel="cancelConfirm"
+    >
+        <template v-if="confirming?.kind === 'revoke'">
+            Revoke
+            <span class="font-semibold"
+                >{{ confirming.row.firstName }}
+                {{ confirming.row.lastName }}</span
+            >'s invitation? They'll be notified, and you can invite them again
+            later if you change your mind.
+        </template>
+        <template v-else-if="confirming">
+            Remove
+            <span class="font-semibold"
+                >{{ confirming.row.firstName }}
+                {{ confirming.row.lastName }}</span
             >
-                <h2 class="mb-2 text-base font-medium text-white">
-                    {{
-                        confirming.kind === 'revoke'
-                            ? 'Revoke invitation'
-                            : 'Remove from event'
-                    }}
-                </h2>
-                <p class="mb-4 text-sm text-neutral-400">
-                    <template v-if="confirming.kind === 'revoke'">
-                        Revoke {{ confirming.row.firstName }}
-                        {{ confirming.row.lastName }}'s invitation to this
-                        event? They'll be notified, and you can invite them
-                        again later if you change your mind.
-                    </template>
-                    <template v-else>
-                        Remove {{ confirming.row.firstName }}
-                        {{ confirming.row.lastName }} from this event? If
-                        there's a waitlist, their spot will go to the next
-                        person in line.
-                    </template>
-                </p>
-
-                <div class="flex justify-end gap-3">
-                    <button
-                        type="button"
-                        class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                        @click="cancelConfirm"
-                    >
-                        Never mind
-                    </button>
-                    <button
-                        type="button"
-                        :disabled="removeForm.processing"
-                        class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
-                        @click="performConfirmedAction"
-                    >
-                        {{
-                            removeForm.processing
-                                ? confirming.kind === 'revoke'
-                                    ? 'Revoking…'
-                                    : 'Removing…'
-                                : confirming.kind === 'revoke'
-                                  ? 'Revoke'
-                                  : 'Remove'
-                        }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </Teleport>
+            from this event? If there's a waitlist, their spot will go to the
+            next person in line.
+        </template>
+    </ConfirmDialog>
 </template>

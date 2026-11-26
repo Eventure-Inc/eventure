@@ -19,8 +19,206 @@
     --color-card-accent-hover: #984a26;
     --shadow-card:
         0 1px 2px rgb(21 29 24 / 0.04), 0 12px 28px -22px rgb(21 29 24 / 0.3);
+    /*
+     * Graphite: the blue-black base the atmosphere is painted on, and
+     * the solid tones cards and panels sit in, so content always rests
+     * on calm, readable ground.
+     */
+    --color-graphite-950: #06080c;
+    --color-graphite-900: #0c1017;
+    --color-graphite-850: #11161f;
+    --color-graphite-800: #171d29;
+    --color-midnight: #0a1226;
+    --animate-rise: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-pop: pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/*
+ * Shared surfaces and controls, so every page draws panels, inputs and
+ * buttons the same way. Built from the Create Event modal's look: soft
+ * white rings on dark glass, emerald for focus and primary actions.
+ */
+@utility surface {
+    border-radius: var(--radius-2xl);
+    background-color: rgb(12 16 23 / 0.78);
+    box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 0.07),
+        inset 0 1px 0 rgb(255 255 255 / 0.04),
+        0 24px 48px -32px rgb(0 0 0 / 0.8);
+}
+
+/* The shared page width: roomy on big monitors, never edge to edge. */
+@utility shell {
+    width: 100%;
+    max-width: 112rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 2.5vw, 3rem);
+}
+
+@utility field {
+    width: 100%;
+    border-radius: var(--radius-xl);
+    background-color: rgb(0 0 0 / 0.35);
+    padding: --spacing(2.5) --spacing(3.5);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--color-white);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    transition:
+        box-shadow 150ms ease,
+        background-color 150ms ease;
+
+    &::placeholder {
+        color: var(--color-neutral-500);
+    }
+
+    &:hover {
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+    }
+
+    &:focus {
+        outline: none;
+        background-color: rgb(0 0 0 / 0.5);
+        box-shadow:
+            inset 0 0 0 1px var(--color-emerald-400),
+            0 0 0 3px rgb(52 211 153 / 0.15);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+    }
+}
+
+@utility btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: --spacing(1.5);
+    border-radius: var(--radius-xl);
+    padding: --spacing(2) --spacing(4);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    transition:
+        background-color 150ms ease,
+        box-shadow 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-emerald-300);
+        outline-offset: 2px;
+    }
+
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+}
+
+@utility btn-primary {
+    color: var(--color-neutral-950);
+    background-image: linear-gradient(
+        135deg,
+        var(--color-emerald-300),
+        var(--color-emerald-400) 45%,
+        var(--color-teal-500)
+    );
+    box-shadow: 0 8px 24px -10px rgb(16 185 129 / 0.6);
+
+    &:hover:not(:disabled) {
+        box-shadow: 0 10px 30px -8px rgb(16 185 129 / 0.75);
+        filter: brightness(1.05);
+    }
+}
+
+@utility btn-secondary {
+    color: var(--color-neutral-100);
+    background-color: rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+
+    &:hover:not(:disabled) {
+        background-color: rgb(255 255 255 / 0.09);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+    }
+}
+
+@utility btn-ghost {
+    color: var(--color-neutral-400);
+
+    &:hover:not(:disabled) {
+        color: var(--color-white);
+        background-color: rgb(255 255 255 / 0.06);
+    }
+}
+
+@utility btn-danger {
+    color: var(--color-white);
+    background-color: var(--color-red-600);
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-red-500);
+    }
+}
+
+@utility btn-warning {
+    color: var(--color-neutral-950);
+    background-color: var(--color-amber-400);
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-amber-300);
+    }
+}
+
+@utility eyebrow {
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-emerald-300);
 }
 
 html {
     color-scheme: dark;
+}
+
+body {
+    background-color: #06080c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+    }
 }

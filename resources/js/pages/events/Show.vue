@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import EditEventModal from '@/components/EditEventModal.vue';
 import ManageInvitationsModal from '@/components/ManageInvitationsModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -1233,90 +1234,36 @@ function postMessage() {
             @close="managingInvitations = false"
         />
 
-        <Teleport to="body">
-            <div
-                v-if="cancellingEvent"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="abortCancelEvent"
-            >
-                <div
-                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-                >
-                    <h2 class="mb-2 text-base font-medium text-white">
-                        Cancel event
-                    </h2>
-                    <p class="mb-4 text-sm text-neutral-400">
-                        Cancel {{ event.name }}? Everyone invited, going, or
-                        waitlisted will be notified that it's off. This can't be
-                        undone.
-                    </p>
+        <ConfirmDialog
+            :open="cancellingEvent"
+            title="Cancel this event?"
+            confirm-label="Cancel event"
+            cancel-label="Keep event"
+            processing-label="Cancelling…"
+            :processing="cancelEventForm.processing"
+            icon="calendar-x"
+            @confirm="performCancelEvent"
+            @cancel="abortCancelEvent"
+        >
+            Cancel <span class="font-semibold">{{ event.name }}</span
+            >? Everyone invited, going, or waitlisted will be notified that it's
+            off. This can't be undone.
+        </ConfirmDialog>
 
-                    <div class="flex justify-end gap-3">
-                        <button
-                            type="button"
-                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                            @click="abortCancelEvent"
-                        >
-                            Never mind
-                        </button>
-                        <button
-                            type="button"
-                            :disabled="cancelEventForm.processing"
-                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
-                            @click="performCancelEvent"
-                        >
-                            {{
-                                cancelEventForm.processing
-                                    ? 'Cancelling…'
-                                    : 'Cancel event'
-                            }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
-
-        <Teleport to="body">
-            <div
-                v-if="leaving && invitation?.canWithdraw"
-                class="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4"
-                @click.self="cancelLeave"
-            >
-                <div
-                    class="w-full max-w-md rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-                >
-                    <h2 class="mb-2 text-base font-medium text-white">
-                        Leave event
-                    </h2>
-                    <p class="mb-4 text-sm text-neutral-400">
-                        Leave {{ event.name }}? If there's a waitlist, your spot
-                        will go to the next person in line.
-                    </p>
-
-                    <div class="flex justify-end gap-3">
-                        <button
-                            type="button"
-                            class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800"
-                            @click="cancelLeave"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            :disabled="leaveForm.processing"
-                            class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-60"
-                            @click="leaveEvent"
-                        >
-                            {{
-                                leaveForm.processing
-                                    ? 'Leaving…'
-                                    : 'Leave event'
-                            }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
+        <ConfirmDialog
+            :open="leaving && invitation?.canWithdraw === true"
+            title="Leave this event?"
+            confirm-label="Leave event"
+            processing-label="Leaving…"
+            :processing="leaveForm.processing"
+            icon="door-exit"
+            @confirm="leaveEvent"
+            @cancel="cancelLeave"
+        >
+            Leave <span class="font-semibold">{{ event.name }}</span
+            >? If there's a waitlist, your spot will go to the next person in
+            line.
+        </ConfirmDialog>
     </AppLayout>
 </template>
 

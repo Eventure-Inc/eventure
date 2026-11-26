@@ -206,12 +206,14 @@ class AskGemini
                 'error' => $response->json('error.message'),
             ]);
 
-            throw new HttpException(
-                $response->status() === 429 ? 429 : 502,
-                $response->status() === 429
-                    ? __('The AI planner is busy right now. Please try again in a minute.')
-                    : __('The AI planner ran into a problem. Please try again.'),
-            );
+            // Out of credits (402) or a rejected key (401/403) won't pass on
+            // a retry: report AI as unavailable, so callers send the host on
+            // without it instead of suggesting they try again.
+            throw match (true) {
+                $response->status() === 429 => new HttpException(429, __('The AI planner is busy right now. Please try again in a minute.')),
+                in_array($response->status(), [401, 402, 403], true) => new HttpException(503, __('AI features aren\'t available right now. You can keep going without them.')),
+                default => new HttpException(502, __('The AI planner ran into a problem. Please try again.')),
+            };
         }
 
         return $response;

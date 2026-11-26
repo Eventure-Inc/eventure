@@ -18,9 +18,6 @@ const formattedAddress = defineModel<string>('formattedAddress', {
 const latitude = defineModel<number | null>('latitude', { required: true });
 const longitude = defineModel<number | null>('longitude', { required: true });
 
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
-
 /**
  * What each mode last held, so flipping between them doesn't lose what
  * the host already typed.
@@ -72,16 +69,16 @@ function updateCoordinates(
         <div
             role="radiogroup"
             aria-label="Location type"
-            class="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-neutral-950 p-1 ring-1 ring-neutral-800"
+            class="mb-3 grid grid-cols-2 gap-1 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10"
         >
             <button
                 type="button"
                 role="radio"
                 :aria-checked="mode === 'address'"
-                class="flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors"
+                class="flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300"
                 :class="
                     mode === 'address'
-                        ? 'bg-brand text-white'
+                        ? 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/30'
                         : 'text-neutral-400 hover:text-white'
                 "
                 @click="chooseMode('address')"
@@ -93,10 +90,10 @@ function updateCoordinates(
                 type="button"
                 role="radio"
                 :aria-checked="mode === 'custom'"
-                class="flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors"
+                class="flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300"
                 :class="
                     mode === 'custom'
-                        ? 'bg-brand text-white'
+                        ? 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/30'
                         : 'text-neutral-400 hover:text-white'
                 "
                 @click="chooseMode('custom')"
@@ -121,7 +118,7 @@ function updateCoordinates(
                 required
                 maxlength="255"
                 placeholder="Tyler's House"
-                :class="inputClasses"
+                class="field"
             />
             <p class="mt-1.5 flex items-start gap-1.5 text-xs text-neutral-500">
                 <i class="ti ti-lock mt-px" aria-hidden="true" />

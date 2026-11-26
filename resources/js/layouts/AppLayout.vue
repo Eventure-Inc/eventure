@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { initials } from '@/lib/utils';
-import { home, logout } from '@/routes';
+import BrandMark from '@/components/BrandMark.vue';
+import CreateEventButton from '@/components/CreateEventButton.vue';
+import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
+import { help, home, logout } from '@/routes';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as calendarIndex } from '@/routes/calendar';
 import connectionRoutes from '@/routes/connections';
@@ -11,9 +14,24 @@ import { stop as stopImpersonating } from '@/routes/impersonation';
 import notificationsRoutes from '@/routes/notifications';
 import { index as peopleIndex } from '@/routes/people';
 import { edit } from '@/routes/profile';
+import type { RouteDefinition } from '@/wayfinder';
 import { Form, Link, router, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useEcho } from '@laravel/echo-vue';
+
+const props = withDefaults(
+    defineProps<{
+        /**
+         * Opens the create-event modal on the current page. Pages without
+         * one leave this out, and the button takes the user to Home, which
+         * opens the modal on arrival.
+         */
+        createEvent?: () => void;
+        /** How strong the background artwork is; dense screens use subtle. */
+        atmosphere?: 'full' | 'subtle';
+    }>(),
+    { createEvent: undefined, atmosphere: 'full' },
+);
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -21,18 +39,73 @@ const impersonator = computed(() => page.props.auth.impersonator);
 const fullName = computed(
     () => `${user.value.first_name} ${user.value.last_name}`,
 );
-const userInitials = computed(() =>
-    initials(user.value.first_name, user.value.last_name),
+
+const createEventHref = computed(() =>
+    props.createEvent ? undefined : home.url({ query: { create: 1 } }),
 );
 
-const activeTabClasses =
-    'border-b-2 border-brand pb-0.5 font-medium text-white';
-const inactiveTabClasses = 'text-neutral-500 hover:text-neutral-300';
+function startCreatingEvent() {
+    props.createEvent?.();
+}
 
-const isHomeActive = computed(() => page.component === 'Home');
-const isPeopleActive = computed(() => page.component === 'People');
-const isCalendarActive = computed(() => page.component === 'Calendar');
-const isAdminActive = computed(() => page.component.startsWith('admin/'));
+type NavItem = {
+    label: string;
+    icon: string;
+    href: RouteDefinition<'get'>;
+    active: boolean;
+};
+
+const navItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+        {
+            label: 'Home',
+            icon: 'home',
+            href: home(),
+            active: page.component === 'Home',
+        },
+        {
+            label: 'People',
+            icon: 'users',
+            href: peopleIndex(),
+            active: page.component.startsWith('People'),
+        },
+        {
+            label: 'Calendar',
+            icon: 'calendar-month',
+            href: calendarIndex(),
+            active: page.component === 'Calendar',
+        },
+    ];
+
+    if (user.value.is_admin) {
+        items.push({
+            label: 'Admin',
+            icon: 'shield-lock',
+            href: adminUsersIndex(),
+            active: page.component.startsWith('admin/'),
+        });
+    }
+
+    return items;
+});
+
+/** The mobile tab bar has room for two tabs either side of the create button. */
+const mobileTabs = computed(() => {
+    const [homeTab, peopleTab, calendarTab, adminTab] = navItems.value;
+
+    return {
+        left: [homeTab, peopleTab],
+        right: [
+            calendarTab,
+            adminTab ?? {
+                label: 'Profile',
+                icon: 'user-circle',
+                href: edit(),
+                active: page.component === 'Profile',
+            },
+        ],
+    };
+});
 
 const menuOpen = ref(false);
 const menuRef = ref<HTMLElement | null>(null);
@@ -54,15 +127,34 @@ function handleOutsideClick(event: MouseEvent) {
     }
 }
 
-onMounted(() => document.addEventListener('click', handleOutsideClick));
-onUnmounted(() => document.removeEventListener('click', handleOutsideClick));
+function handleEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+        menuOpen.value = false;
+        notificationsOpen.value = false;
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('click', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+});
+onUnmounted(() => {
+    document.removeEventListener('click', handleOutsideClick);
+    document.removeEventListener('keydown', handleEscape);
+});
 
 function toggleNotifications() {
     notificationsOpen.value = !notificationsOpen.value;
+    menuOpen.value = false;
 
     if (notificationsOpen.value && notificationsDropdown.value === undefined) {
         refreshNotifications();
     }
+}
+
+function toggleMenu() {
+    menuOpen.value = !menuOpen.value;
+    notificationsOpen.value = false;
 }
 
 function closeNotifications() {
@@ -80,6 +172,71 @@ function refreshNotifications() {
         onFinish: () => (loadingNotifications.value = false),
     });
 }
+
+type NotificationRow = {
+    key: string;
+    text: string;
+    href: string | null;
+    dismiss: ReturnType<typeof notificationsRoutes.read.form>;
+};
+
+type NotificationSection = {
+    label: string;
+    icon: string;
+    rows: NotificationRow[];
+};
+
+/** The dropdown's four groups, each row with its link and dismiss form. */
+const notificationSections = computed<NotificationSection[]>(() => {
+    const dropdown = notificationsDropdown.value;
+
+    if (!dropdown) {
+        return [];
+    }
+
+    return [
+        {
+            label: 'Connection requests',
+            icon: 'user-plus',
+            rows: dropdown.connectionRequests.map((item) => ({
+                key: `connection-${item.id}`,
+                text: item.name,
+                href: peopleIndex.url(),
+                dismiss: connectionRoutes.dismiss.form(item.id),
+            })),
+        },
+        {
+            label: 'Pending event invitations',
+            icon: 'mail',
+            rows: dropdown.awaitingReply.map((item) => ({
+                key: `invitation-${item.id}`,
+                text: item.name,
+                href: showEvent.url(item.id),
+                dismiss: invitationRoutes.dismiss.form(item.id),
+            })),
+        },
+        {
+            label: 'Unread event chats',
+            icon: 'message-circle',
+            rows: dropdown.unreadChats.map((item) => ({
+                key: `chat-${item.id}`,
+                text: item.name,
+                href: showEvent.url(item.id),
+                dismiss: chatRoutes.read.form(item.id),
+            })),
+        },
+        {
+            label: 'Activity',
+            icon: 'activity',
+            rows: dropdown.activity.map((item) => ({
+                key: `activity-${item.id}`,
+                text: item.message,
+                href: item.url,
+                dismiss: notificationsRoutes.read.form(item.id),
+            })),
+        },
+    ].filter((section) => section.rows.length > 0);
+});
 
 /**
  * What to reload when the bell may have changed: the count, plus the
@@ -113,13 +270,22 @@ if (!import.meta.env.SSR) {
  * yet running in production): check every 60 seconds anyway.
  */
 usePoll(60_000, bellReloadOptions);
+
+const dropdownTransition = {
+    enterActiveClass: 'transition duration-150 ease-out',
+    enterFromClass: 'opacity-0 -translate-y-1 scale-[0.98]',
+    leaveActiveClass: 'transition duration-100 ease-in',
+    leaveToClass: 'opacity-0 -translate-y-1 scale-[0.98]',
+};
 </script>
 
 <template>
-    <div class="min-h-screen bg-neutral-950">
+    <div class="relative isolate min-h-screen text-neutral-200">
+        <LiquidAtmosphere :intensity="atmosphere" />
+
         <div
             v-if="impersonator"
-            class="flex justify-center px-4 py-[3px]"
+            class="relative flex justify-center px-4 py-[3px]"
             style="
                 background-image: repeating-linear-gradient(
                     135deg,
@@ -145,357 +311,354 @@ usePoll(60_000, bellReloadOptions);
             </div>
         </div>
 
-        <div
-            class="flex justify-center border-b border-neutral-800 bg-neutral-900 px-4 py-3.5"
-        >
+        <div class="relative shell flex justify-center pt-3">
             <div
-                class="flex h-16 w-full max-w-[520px] items-center justify-center gap-2 rounded-md border border-dashed border-neutral-600"
+                class="flex h-12 w-full max-w-[728px] items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 bg-graphite-950/50 sm:h-[90px]"
             >
-                <span class="text-[11px] tracking-wide text-neutral-500"
+                <span
+                    class="text-[11px] tracking-[0.2em] text-neutral-600 uppercase"
                     >advertisement</span
                 >
-                <span class="text-[11px] text-neutral-500">728 × 90</span>
+                <span class="text-[11px] text-neutral-600">728 × 90</span>
             </div>
         </div>
 
-        <nav
-            class="flex items-center gap-3.5 border-b border-neutral-800 bg-neutral-900/60 px-4 py-2.5"
+        <header
+            class="sticky top-0 z-[15] mt-3 border-b border-white/[0.06] bg-graphite-950/60 backdrop-blur-md backdrop-saturate-150"
         >
-            <Link :href="home()" class="flex items-center gap-2">
-                <span
-                    class="flex h-6.5 w-6.5 items-center justify-center rounded-md bg-brand text-sm font-medium text-white"
-                    >E</span
-                >
-                <span class="text-[15px] font-medium text-white">Eventure</span>
-            </Link>
-
-            <div class="ml-1.5 flex items-center gap-4 text-sm">
+            <nav class="shell flex h-16 items-center gap-3" aria-label="Main">
                 <Link
                     :href="home()"
-                    :class="
-                        isHomeActive ? activeTabClasses : inactiveTabClasses
-                    "
-                    >Home</Link
+                    class="group/logo flex items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
                 >
-                <Link
-                    :href="peopleIndex()"
-                    :class="
-                        isPeopleActive ? activeTabClasses : inactiveTabClasses
-                    "
-                    >People</Link
-                >
-                <Link
-                    :href="calendarIndex()"
-                    :class="
-                        isCalendarActive ? activeTabClasses : inactiveTabClasses
-                    "
-                    >Calendar</Link
-                >
-                <Link
-                    v-if="user.is_admin"
-                    :href="adminUsersIndex()"
-                    :class="
-                        isAdminActive ? activeTabClasses : inactiveTabClasses
-                    "
-                    >Admin</Link
-                >
-            </div>
+                    <BrandMark />
+                </Link>
 
-            <div class="ml-auto flex items-center gap-3">
-                <div ref="notificationsRef" class="relative">
-                    <button
-                        type="button"
-                        class="relative text-neutral-400 hover:text-neutral-300"
-                        aria-label="Notifications"
-                        @click="toggleNotifications"
+                <div class="ml-4 hidden items-center gap-1 md:flex">
+                    <Link
+                        v-for="item in navItems"
+                        :key="item.label"
+                        :href="item.href"
+                        :aria-current="item.active ? 'page' : undefined"
+                        class="relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300"
+                        :class="
+                            item.active
+                                ? 'bg-white/[0.08] text-white ring-1 ring-white/10'
+                                : 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                        "
                     >
-                        <svg
-                            class="h-4.5 w-4.5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path
-                                d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"
-                            />
-                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                        </svg>
+                        {{ item.label }}
                         <span
-                            v-if="page.props.notifications.count > 0"
-                            class="absolute -top-1.5 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-medium text-white"
-                        >
-                            {{ page.props.notifications.count }}
-                        </span>
-                    </button>
+                            v-if="item.active"
+                            class="absolute inset-x-4 -bottom-[13px] h-0.5 rounded-full bg-emerald-400"
+                            aria-hidden="true"
+                        />
+                    </Link>
+                </div>
 
-                    <div
-                        v-if="notificationsOpen"
-                        class="absolute top-full right-0 z-10 mt-2 w-80 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg"
-                    >
-                        <div
-                            v-if="loadingNotifications"
-                            class="px-3 py-4 text-center text-sm text-neutral-500"
+                <div class="ml-auto flex items-center gap-2 sm:gap-3">
+                    <CreateEventButton
+                        variant="nav"
+                        :href="createEventHref"
+                        class="hidden md:inline-flex"
+                        @click="startCreatingEvent"
+                    />
+
+                    <div ref="notificationsRef" class="relative">
+                        <button
+                            type="button"
+                            class="relative flex size-10 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300"
+                            :class="{
+                                'bg-white/[0.06] text-white': notificationsOpen,
+                            }"
+                            :aria-label="`Notifications (${page.props.notifications.count} new)`"
+                            :aria-expanded="notificationsOpen"
+                            @click="toggleNotifications"
                         >
-                            Loading…
-                        </div>
-                        <template v-else-if="notificationsDropdown">
+                            <i class="ti ti-bell text-xl" aria-hidden="true" />
+                            <span
+                                v-if="page.props.notifications.count > 0"
+                                class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-neutral-950"
+                            >
+                                {{ page.props.notifications.count }}
+                            </span>
+                        </button>
+
+                        <Transition v-bind="dropdownTransition">
                             <div
-                                v-if="
-                                    notificationsDropdown.connectionRequests
-                                        .length === 0 &&
-                                    notificationsDropdown.awaitingReply
-                                        .length === 0 &&
-                                    notificationsDropdown.unreadChats.length ===
-                                        0 &&
-                                    notificationsDropdown.activity.length === 0
-                                "
-                                class="px-3 py-4 text-center text-sm text-neutral-500"
+                                v-if="notificationsOpen"
+                                class="absolute top-full -right-12 z-30 mt-2 w-[min(23rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl bg-graphite-900/95 shadow-2xl ring-1 shadow-black/60 ring-white/10 backdrop-blur-xl sm:right-0"
                             >
-                                Nothing new.
-                            </div>
-
-                            <template
-                                v-if="
-                                    notificationsDropdown.connectionRequests
-                                        .length > 0
-                                "
-                            >
-                                <p
-                                    class="border-b border-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-500"
-                                >
-                                    Connection requests
-                                </p>
                                 <div
-                                    v-for="item in notificationsDropdown.connectionRequests"
-                                    :key="item.id"
-                                    class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2 last:border-b-0 hover:bg-neutral-800"
+                                    class="flex items-center justify-between border-b border-white/[0.06] px-4 py-3"
                                 >
+                                    <p class="text-sm font-semibold text-white">
+                                        Notifications
+                                    </p>
                                     <Link
-                                        :href="peopleIndex()"
-                                        class="flex-1 truncate text-sm text-white"
+                                        :href="notificationsRoutes.index()"
+                                        class="text-xs font-medium text-emerald-300 hover:text-emerald-200"
                                         @click="closeNotifications"
-                                        >{{ item.name }}</Link
                                     >
-                                    <Form
-                                        v-bind="
-                                            connectionRoutes.dismiss.form(
-                                                item.id,
-                                            )
+                                        View log
+                                    </Link>
+                                </div>
+
+                                <div class="max-h-[60vh] overflow-y-auto">
+                                    <div
+                                        v-if="loadingNotifications"
+                                        class="flex items-center justify-center gap-2 px-4 py-8 text-sm text-neutral-500"
+                                    >
+                                        <i
+                                            class="ti ti-loader-2 animate-spin"
+                                            aria-hidden="true"
+                                        />
+                                        Loading…
+                                    </div>
+                                    <div
+                                        v-else-if="
+                                            notificationsDropdown &&
+                                            notificationSections.length === 0
                                         "
-                                        #default="{ processing }"
-                                        @success="refreshNotifications"
+                                        class="flex flex-col items-center px-4 py-8 text-center"
                                     >
-                                        <button
-                                            type="submit"
-                                            :disabled="processing"
-                                            class="text-neutral-500 hover:text-neutral-300 disabled:opacity-60"
-                                            aria-label="Dismiss"
+                                        <i
+                                            class="ti ti-bell-check text-3xl text-emerald-300/70"
+                                            aria-hidden="true"
+                                        />
+                                        <p
+                                            class="mt-2 text-sm text-neutral-400"
                                         >
-                                            ✕
-                                        </button>
-                                    </Form>
-                                </div>
-                            </template>
-
-                            <template
-                                v-if="
-                                    notificationsDropdown.awaitingReply.length >
-                                    0
-                                "
-                            >
-                                <p
-                                    class="border-b border-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-500"
-                                >
-                                    Pending event invitations
-                                </p>
-                                <div
-                                    v-for="item in notificationsDropdown.awaitingReply"
-                                    :key="item.id"
-                                    class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2 last:border-b-0 hover:bg-neutral-800"
-                                >
-                                    <Link
-                                        :href="showEvent(item.id)"
-                                        class="flex-1 truncate text-sm text-white"
-                                        @click="closeNotifications"
-                                        >{{ item.name }}</Link
+                                            You're all caught up.
+                                        </p>
+                                    </div>
+                                    <section
+                                        v-for="section in notificationSections"
+                                        :key="section.label"
+                                        class="border-b border-white/[0.06] py-1.5 last:border-b-0"
                                     >
-                                    <Form
-                                        v-bind="
-                                            invitationRoutes.dismiss.form(
-                                                item.id,
-                                            )
-                                        "
-                                        #default="{ processing }"
-                                        @success="refreshNotifications"
-                                    >
-                                        <button
-                                            type="submit"
-                                            :disabled="processing"
-                                            class="text-neutral-500 hover:text-neutral-300 disabled:opacity-60"
-                                            aria-label="Dismiss"
+                                        <p
+                                            class="flex items-center gap-1.5 px-4 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase"
                                         >
-                                            ✕
-                                        </button>
-                                    </Form>
-                                </div>
-                            </template>
-
-                            <template
-                                v-if="
-                                    notificationsDropdown.unreadChats.length > 0
-                                "
-                            >
-                                <p
-                                    class="border-b border-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-500"
-                                >
-                                    Unread event chats
-                                </p>
-                                <div
-                                    v-for="item in notificationsDropdown.unreadChats"
-                                    :key="item.id"
-                                    class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2 last:border-b-0 hover:bg-neutral-800"
-                                >
-                                    <Link
-                                        :href="showEvent(item.id)"
-                                        class="flex-1 truncate text-sm text-white"
-                                        @click="closeNotifications"
-                                        >{{ item.name }}</Link
-                                    >
-                                    <Form
-                                        v-bind="chatRoutes.read.form(item.id)"
-                                        #default="{ processing }"
-                                        @success="refreshNotifications"
-                                    >
-                                        <button
-                                            type="submit"
-                                            :disabled="processing"
-                                            class="text-neutral-500 hover:text-neutral-300 disabled:opacity-60"
-                                            aria-label="Dismiss"
+                                            <i
+                                                :class="[
+                                                    'ti text-sm',
+                                                    `ti-${section.icon}`,
+                                                ]"
+                                                aria-hidden="true"
+                                            />
+                                            {{ section.label }}
+                                        </p>
+                                        <div
+                                            v-for="row in section.rows"
+                                            :key="row.key"
+                                            class="group/row mx-1.5 flex items-center gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-white/[0.05]"
                                         >
-                                            ✕
-                                        </button>
-                                    </Form>
+                                            <Link
+                                                v-if="row.href !== null"
+                                                :href="row.href"
+                                                class="min-w-0 flex-1 truncate text-sm text-neutral-100"
+                                                @click="closeNotifications"
+                                                >{{ row.text }}</Link
+                                            >
+                                            <span
+                                                v-else
+                                                class="min-w-0 flex-1 truncate text-sm text-neutral-300"
+                                                >{{ row.text }}</span
+                                            >
+                                            <Form
+                                                v-bind="row.dismiss"
+                                                #default="{ processing }"
+                                                @success="refreshNotifications"
+                                            >
+                                                <button
+                                                    type="submit"
+                                                    :disabled="processing"
+                                                    class="flex size-7 items-center justify-center rounded-full text-neutral-500 opacity-60 transition group-hover/row:opacity-100 hover:bg-white/10 hover:text-white focus-visible:opacity-100 disabled:opacity-40"
+                                                    aria-label="Dismiss"
+                                                >
+                                                    <i
+                                                        class="ti ti-x text-sm"
+                                                        aria-hidden="true"
+                                                    />
+                                                </button>
+                                            </Form>
+                                        </div>
+                                    </section>
                                 </div>
-                            </template>
 
-                            <template
-                                v-if="notificationsDropdown.activity.length > 0"
-                            >
-                                <p
-                                    class="border-b border-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-500"
-                                >
-                                    Activity
-                                </p>
-                                <div
-                                    v-for="item in notificationsDropdown.activity"
-                                    :key="item.id"
-                                    class="flex items-center gap-2 border-b border-neutral-800 px-3 py-2 last:border-b-0 hover:bg-neutral-800"
-                                >
-                                    <Link
-                                        v-if="item.url !== null"
-                                        :href="item.url"
-                                        class="flex-1 truncate text-sm text-white"
-                                        @click="closeNotifications"
-                                        >{{ item.message }}</Link
-                                    >
-                                    <span
-                                        v-else
-                                        class="flex-1 truncate text-sm text-neutral-300"
-                                        >{{ item.message }}</span
-                                    >
-                                    <Form
-                                        v-bind="
-                                            notificationsRoutes.read.form(
-                                                item.id,
-                                            )
-                                        "
-                                        #default="{ processing }"
-                                        @success="refreshNotifications"
-                                    >
-                                        <button
-                                            type="submit"
-                                            :disabled="processing"
-                                            class="text-neutral-500 hover:text-neutral-300 disabled:opacity-60"
-                                            aria-label="Dismiss"
-                                        >
-                                            ✕
-                                        </button>
-                                    </Form>
-                                </div>
-                            </template>
-                        </template>
-
-                        <div class="flex border-t-2 border-neutral-800">
-                            <Form
-                                v-bind="notificationsRoutes.dismissAll.form()"
-                                #default="{ processing }"
-                                class="flex-1"
-                                @success="closeNotifications"
-                            >
-                                <button
-                                    type="submit"
-                                    :disabled="
-                                        processing ||
-                                        page.props.notifications.count === 0
+                                <Form
+                                    v-bind="
+                                        notificationsRoutes.dismissAll.form()
                                     "
-                                    class="block w-full px-3 py-2 text-center text-sm text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
+                                    #default="{ processing }"
+                                    class="border-t border-white/[0.06]"
+                                    @success="closeNotifications"
                                 >
-                                    Dismiss all
-                                </button>
-                            </Form>
-                            <Link
-                                :href="notificationsRoutes.index()"
-                                class="flex-1 border-l border-neutral-800 px-3 py-2 text-center text-sm text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
-                                @click="closeNotifications"
+                                    <button
+                                        type="submit"
+                                        :disabled="
+                                            processing ||
+                                            page.props.notifications.count === 0
+                                        "
+                                        class="flex w-full items-center justify-center gap-1.5 px-4 py-2.5 text-sm text-neutral-400 transition-colors hover:bg-white/[0.04] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                        <i
+                                            class="ti ti-checks"
+                                            aria-hidden="true"
+                                        />
+                                        Dismiss all
+                                    </button>
+                                </Form>
+                            </div>
+                        </Transition>
+                    </div>
+
+                    <div ref="menuRef" class="relative">
+                        <button
+                            type="button"
+                            class="flex rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                            :class="
+                                menuOpen
+                                    ? 'ring-2 ring-emerald-300/60'
+                                    : 'hover:ring-2 hover:ring-white/20'
+                            "
+                            aria-label="Account menu"
+                            :aria-expanded="menuOpen"
+                            @click="toggleMenu"
+                        >
+                            <UserAvatar
+                                :first-name="user.first_name"
+                                :last-name="user.last_name"
+                                :seed="user.id"
+                            />
+                        </button>
+
+                        <Transition v-bind="dropdownTransition">
+                            <div
+                                v-if="menuOpen"
+                                class="absolute top-full right-0 z-30 mt-2 w-60 origin-top-right overflow-hidden rounded-2xl bg-graphite-900/95 p-1.5 shadow-2xl ring-1 shadow-black/60 ring-white/10 backdrop-blur-xl"
                             >
-                                View log
-                            </Link>
-                        </div>
+                                <div
+                                    class="mb-1 flex items-center gap-3 border-b border-white/[0.06] px-2.5 pt-1.5 pb-3"
+                                >
+                                    <UserAvatar
+                                        :first-name="user.first_name"
+                                        :last-name="user.last_name"
+                                        :seed="user.id"
+                                        size="sm"
+                                    />
+                                    <div class="min-w-0">
+                                        <p
+                                            class="truncate text-sm font-semibold text-white"
+                                        >
+                                            {{ fullName }}
+                                        </p>
+                                        <p
+                                            class="truncate text-xs text-neutral-500"
+                                        >
+                                            {{ user.email }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link
+                                    :href="edit()"
+                                    class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                >
+                                    <i
+                                        class="ti ti-user-circle text-base text-neutral-500"
+                                        aria-hidden="true"
+                                    />
+                                    Edit profile
+                                </Link>
+                                <Link
+                                    :href="notificationsRoutes.index()"
+                                    class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                >
+                                    <i
+                                        class="ti ti-bell text-base text-neutral-500"
+                                        aria-hidden="true"
+                                    />
+                                    Notification log
+                                </Link>
+                                <Link
+                                    :href="help()"
+                                    class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                >
+                                    <i
+                                        class="ti ti-help-circle text-base text-neutral-500"
+                                        aria-hidden="true"
+                                    />
+                                    Help
+                                </Link>
+                                <Link
+                                    :href="logout()"
+                                    method="post"
+                                    as="button"
+                                    class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-neutral-300 transition-colors hover:bg-red-500/10 hover:text-red-300"
+                                >
+                                    <i
+                                        class="ti ti-logout text-base text-neutral-500"
+                                        aria-hidden="true"
+                                    />
+                                    Sign out
+                                </Link>
+                            </div>
+                        </Transition>
                     </div>
                 </div>
+            </nav>
+        </header>
 
-                <div ref="menuRef" class="relative">
-                    <button
-                        type="button"
-                        class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-xs font-medium text-white"
-                        @click="menuOpen = !menuOpen"
-                    >
-                        {{ userInitials }}
-                    </button>
-
-                    <div
-                        v-if="menuOpen"
-                        class="absolute top-full right-0 z-10 mt-2 w-44 rounded-md border border-neutral-800 bg-neutral-900 py-1 shadow-lg"
-                    >
-                        <p
-                            class="truncate border-b border-neutral-800 px-3 py-2 text-xs text-neutral-400"
-                        >
-                            {{ fullName }}
-                        </p>
-                        <Link
-                            :href="edit()"
-                            class="block px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800"
-                        >
-                            Edit profile
-                        </Link>
-                        <Link
-                            :href="logout()"
-                            method="post"
-                            as="button"
-                            class="block w-full px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-800"
-                        >
-                            Sign out
-                        </Link>
-                    </div>
-                </div>
-            </div>
-        </nav>
-
-        <main>
+        <main class="relative animate-rise pb-28 md:pb-12">
             <slot />
         </main>
+
+        <!-- Mobile tab bar, with the create button front and center. -->
+        <nav
+            class="fixed inset-x-0 bottom-0 z-[15] border-t border-white/[0.06] bg-graphite-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+            aria-label="Main"
+        >
+            <div class="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
+                <Link
+                    v-for="item in mobileTabs.left"
+                    :key="item.label"
+                    :href="item.href"
+                    :aria-current="item.active ? 'page' : undefined"
+                    class="flex flex-col items-center gap-0.5 text-[11px] font-medium transition-colors"
+                    :class="
+                        item.active
+                            ? 'text-emerald-300'
+                            : 'text-neutral-500 hover:text-neutral-200'
+                    "
+                >
+                    <i :class="['ti text-2xl', `ti-${item.icon}`]" />
+                    {{ item.label }}
+                </Link>
+                <div class="flex justify-center">
+                    <CreateEventButton
+                        variant="fab"
+                        :href="createEventHref"
+                        class="-mt-7"
+                        @click="startCreatingEvent"
+                    />
+                </div>
+                <Link
+                    v-for="item in mobileTabs.right"
+                    :key="item.label"
+                    :href="item.href"
+                    :aria-current="item.active ? 'page' : undefined"
+                    class="flex flex-col items-center gap-0.5 text-[11px] font-medium transition-colors"
+                    :class="
+                        item.active
+                            ? 'text-emerald-300'
+                            : 'text-neutral-500 hover:text-neutral-200'
+                    "
+                >
+                    <i :class="['ti text-2xl', `ti-${item.icon}`]" />
+                    {{ item.label }}
+                </Link>
+            </div>
+        </nav>
     </div>
 </template>

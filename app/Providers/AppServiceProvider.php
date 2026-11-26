@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -84,5 +85,17 @@ class AppServiceProvider extends ServiceProvider
 
         DevCommands::artisan('schedule:work', 'schedule');
         DevCommands::artisan('reverb:start', 'reverb');
+
+        // `artisan serve` strips the environment down to a short list. On
+        // Windows that drops TEMP/TMP, so PHP's temp folder falls back to
+        // C:\Windows, which isn't writable: every file upload then fails
+        // with UPLOAD_ERR_NO_TMP_DIR, and large HTTP bodies can't spill to
+        // disk. Keep the temp folder variables.
+        ServeCommand::$passthroughVariables = array_values(array_unique([
+            ...ServeCommand::$passthroughVariables,
+            'TEMP',
+            'TMP',
+            'TMPDIR',
+        ]));
     }
 }
