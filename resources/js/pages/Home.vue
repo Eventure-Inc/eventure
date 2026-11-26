@@ -669,7 +669,7 @@ function fetchCancelled(pageNumber: number) {
             @confirm="leaveEvent"
             @cancel="cancelLeave"
         >
-            Leave <span class="text-white">{{ leavingEvent?.name }}</span
+            Leave <span class="font-semibold">{{ leavingEvent?.name }}</span
             >? If there's a waitlist, your spot will go to the next person in
             line.
         </ConfirmDialog>

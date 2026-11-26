@@ -1008,7 +1008,7 @@ const actionButtonClasses =
             @cancel="confirmingImpersonate = null"
         >
             You'll see Eventure exactly as
-            <span class="text-white"
+            <span class="font-semibold"
                 >{{ confirmingImpersonate?.firstName }}
                 {{ confirmingImpersonate?.lastName }}</span
             >
@@ -1026,7 +1026,7 @@ const actionButtonClasses =
             @cancel="confirmingDelete = null"
         >
             This permanently removes
-            <span class="text-white"
+            <span class="font-semibold"
                 >{{ confirmingDelete?.firstName }}
                 {{ confirmingDelete?.lastName }}</span
             >'s account. Any events they host are deleted too, along with those
@@ -1044,7 +1044,7 @@ const actionButtonClasses =
             @confirm="lockUser"
             @cancel="confirmingLock = null"
         >
-            <span class="text-white"
+            <span class="font-semibold"
                 >{{ confirmingLock?.firstName }}
                 {{ confirmingLock?.lastName }}</span
             >

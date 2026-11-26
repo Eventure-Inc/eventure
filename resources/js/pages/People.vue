@@ -558,7 +558,9 @@ function removeConnection() {
             @cancel="cancelRemoval"
         >
             Remove
-            <span class="text-white">{{ removingConnection?.firstName }}</span
+            <span class="font-semibold">{{
+                removingConnection?.firstName
+            }}</span
             >? This won't affect any events you've already scheduled together.
         </ConfirmDialog>
     </AppLayout>

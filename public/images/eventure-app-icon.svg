@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Eventure">
+  <defs>
+    <linearGradient id="eventure-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#58eeb0"/>
+      <stop offset="1" stop-color="#1bc5b0"/>
+    </linearGradient>
+    <clipPath id="eventure-calendar">
+      <rect x="384" y="333" width="256" height="223" rx="38"/>
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#eventure-tile)"/>
+  <path fill="#072a22" d="M512 822C420 730 272 580 272 439a240 240 0 0 1 480 0c0 141-148 291-240 383z"/>
+  <g clip-path="url(#eventure-calendar)">
+    <rect x="384" y="333" width="256" height="223" fill="#f2f5f7"/>
+    <rect x="384" y="333" width="256" height="73" fill="#f6c453"/>
+  </g>
+  <rect x="434" y="295" width="32" height="72" rx="16" fill="#f2f5f7"/>
+  <rect x="557" y="295" width="32" height="72" rx="16" fill="#f2f5f7"/>
+  <path fill="#072a22" d="M512 418l19 47 47 19-47 19-19 47-19-47-47-19 47-19z"/>
+</svg>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addMinutesToDateTime, initials } from '@/lib/utils';
+import { addMinutesToDateTime } from '@/lib/utils';
 import { store } from '@/routes/events';
 import { cover as coverRoute } from '@/routes/event-planner';
 import type {
@@ -18,6 +18,7 @@ import { index as peopleIndex } from '@/routes/people';
 import AiEventPlanner from '@/components/AiEventPlanner.vue';
 import EventCoverPicker from '@/components/EventCoverPicker.vue';
 import EventLocationField from '@/components/EventLocationField.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 
 const props = defineProps<{
     connections: InviteableConnection[];
@@ -28,11 +29,9 @@ const emit = defineEmits<{
     close: [];
 }>();
 
-const inputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
-
-const durationInputClasses =
-    'w-full rounded-md border border-neutral-700 bg-neutral-950 py-2 pl-3 pr-16 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none';
+const sectionClasses = 'surface p-5 sm:p-6';
+const sectionHeadingClasses =
+    'mb-3 flex items-center gap-2 text-sm font-semibold text-white';
 
 const reminderOptions = [
     { label: '15 minutes before', minutes: 15 },
@@ -435,10 +434,10 @@ function submit() {
 
         <form
             v-if="step === 'details'"
-            class="my-8 w-full max-w-2xl space-y-3"
+            class="my-6 w-full max-w-2xl animate-rise space-y-3 sm:my-10"
             @submit.prevent="submit"
         >
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 px-1 pb-1">
                 <button
                     type="button"
                     class="-ml-2 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/5 hover:text-white"
@@ -449,7 +448,22 @@ function submit() {
                 >
                     <i class="ti ti-arrow-left text-xl" aria-hidden="true" />
                 </button>
-                <h2 class="text-xl font-semibold text-white">New event</h2>
+                <div class="min-w-0 flex-1">
+                    <p class="eyebrow">New event</p>
+                    <h2
+                        class="mt-1.5 text-2xl font-bold tracking-tight text-white"
+                    >
+                        Event details
+                    </h2>
+                </div>
+                <button
+                    type="button"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300"
+                    aria-label="Close"
+                    @click="emit('close')"
+                >
+                    <i class="ti ti-x text-xl" aria-hidden="true" />
+                </button>
             </div>
 
             <EventCoverPicker
@@ -467,12 +481,12 @@ function submit() {
             />
 
             <label
-                class="flex cursor-pointer items-start gap-2 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.06] px-4 py-3 text-xs text-emerald-100/80"
+                class="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-emerald-400/[0.07] px-4 py-3.5 text-xs text-emerald-100/80 ring-1 ring-emerald-300/20 ring-inset"
             >
                 <input
                     v-model="form.ai_background"
                     type="checkbox"
-                    class="mt-0.5 accent-emerald-400"
+                    class="mt-0.5 size-4 shrink-0 rounded accent-emerald-400"
                 />
                 <i
                     :class="[
@@ -501,10 +515,8 @@ function submit() {
                 </span>
             </label>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <div class="mb-1 flex items-center justify-between gap-2">
+            <section :class="sectionClasses">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
                     <label
                         for="create-event-name"
                         class="block text-xs text-neutral-400"
@@ -543,13 +555,15 @@ function submit() {
                     v-model="form.name"
                     required
                     placeholder="Friday board game night"
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p v-if="form.errors.name" class="mt-1 text-xs text-red-400">
                     {{ form.errors.name }}
                 </p>
 
-                <div class="mt-3 mb-1 flex items-center justify-between gap-2">
+                <div
+                    class="mt-4 mb-1.5 flex items-center justify-between gap-2"
+                >
                     <label
                         for="create-event-description"
                         class="block text-xs text-neutral-400"
@@ -589,7 +603,7 @@ function submit() {
                     v-model="form.description"
                     rows="3"
                     placeholder="Bring a game if you have one. Snacks provided."
-                    :class="inputClasses"
+                    class="field"
                 />
                 <p
                     v-if="form.errors.description"
@@ -599,66 +613,63 @@ function submit() {
                 </p>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">When</h3>
+            <section :class="sectionClasses">
+                <h3 :class="sectionHeadingClasses">
+                    <i
+                        class="ti ti-calendar-event text-emerald-300"
+                        aria-hidden="true"
+                    />
+                    When
+                </h3>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label class="mb-1 block text-xs text-neutral-400"
+                        <label class="mb-1.5 block text-xs text-neutral-400"
                             >Date</label
                         >
                         <input
                             v-model="form.date"
                             type="date"
                             required
-                            :class="inputClasses"
+                            class="field"
                         />
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs text-neutral-400"
+                        <label class="mb-1.5 block text-xs text-neutral-400"
                             >Starts</label
                         >
                         <input
                             v-model="form.start_time"
                             type="time"
                             required
-                            :class="inputClasses"
+                            class="field"
                         />
                     </div>
                 </div>
 
-                <div class="mt-3">
-                    <div class="mb-1 flex items-center justify-between">
-                        <label class="block text-xs text-neutral-400">{{
+                <div class="mt-4">
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <span class="text-xs text-neutral-400">{{
                             endMode === 'time' ? 'Ends' : 'Duration'
-                        }}</label>
+                        }}</span>
                         <div
-                            class="flex overflow-hidden rounded-md border border-neutral-700 text-xs"
+                            class="inline-flex gap-0.5 rounded-full bg-white/[0.04] p-0.5 text-xs ring-1 ring-white/10"
+                            role="group"
+                            aria-label="Set the end by"
                         >
                             <button
+                                v-for="mode in ['time', 'duration'] as const"
+                                :key="mode"
                                 type="button"
-                                class="px-2 py-0.5"
+                                class="rounded-full px-2.5 py-1 font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300"
                                 :class="
-                                    endMode === 'time'
-                                        ? 'bg-brand text-white'
+                                    endMode === mode
+                                        ? 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/30'
                                         : 'text-neutral-400 hover:text-white'
                                 "
-                                @click="endMode = 'time'"
+                                :aria-pressed="endMode === mode"
+                                @click="endMode = mode"
                             >
-                                Time
-                            </button>
-                            <button
-                                type="button"
-                                class="px-2 py-0.5"
-                                :class="
-                                    endMode === 'duration'
-                                        ? 'bg-brand text-white'
-                                        : 'text-neutral-400 hover:text-white'
-                                "
-                                @click="endMode = 'duration'"
-                            >
-                                Duration
+                                {{ mode }}
                             </button>
                         </div>
                     </div>
@@ -671,13 +682,13 @@ function submit() {
                             v-model="form.end_date"
                             type="date"
                             required
-                            :class="inputClasses"
+                            class="field"
                         />
                         <input
                             v-model="form.end_time"
                             type="time"
                             required
-                            :class="inputClasses"
+                            class="field"
                         />
                     </div>
                     <div v-else class="grid grid-cols-2 gap-3">
@@ -686,10 +697,10 @@ function submit() {
                                 v-model.number="durationHours"
                                 type="number"
                                 min="0"
-                                :class="durationInputClasses"
+                                class="field pr-16"
                             />
                             <span
-                                class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500"
+                                class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-neutral-500"
                                 >hours</span
                             >
                         </div>
@@ -699,10 +710,10 @@ function submit() {
                                 type="number"
                                 min="0"
                                 max="59"
-                                :class="durationInputClasses"
+                                class="field pr-16"
                             />
                             <span
-                                class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500"
+                                class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-neutral-500"
                                 >minutes</span
                             >
                         </div>
@@ -717,14 +728,18 @@ function submit() {
                 </p>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">Where</h3>
+            <section :class="sectionClasses">
+                <h3 :class="sectionHeadingClasses">
+                    <i
+                        class="ti ti-map-pin text-emerald-300"
+                        aria-hidden="true"
+                    />
+                    Where
+                </h3>
 
                 <template v-if="plannerVenue">
                     <div
-                        class="flex items-center gap-3 rounded-lg bg-emerald-400/10 p-2.5 ring-1 ring-emerald-300/25"
+                        class="flex items-center gap-3 rounded-xl bg-emerald-400/10 p-2.5 ring-1 ring-emerald-300/25 ring-inset"
                     >
                         <img
                             v-if="plannerVenue.photoUrl"
@@ -794,14 +809,18 @@ function submit() {
                 </p>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <div class="mb-2 flex items-center justify-between">
-                    <h3 class="text-sm font-medium text-white">
+            <section :class="sectionClasses">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                    <h3
+                        class="flex items-center gap-2 text-sm font-semibold text-white"
+                    >
+                        <i
+                            class="ti ti-users text-emerald-300"
+                            aria-hidden="true"
+                        />
                         Who's invited
                     </h3>
-                    <span class="text-xs text-neutral-500">
+                    <span class="text-xs text-neutral-500 tabular-nums">
                         {{ form.invitee_ids.length }} of
                         {{ connections.length }} selected
                     </span>
@@ -814,48 +833,61 @@ function submit() {
                     You need at least one connection to create an event.
                     <Link
                         :href="peopleIndex()"
-                        class="font-medium text-blue-400 hover:text-blue-300"
+                        class="font-medium text-emerald-300 transition-colors hover:text-emerald-200"
                         >Add people on the People page</Link
                     >
                     first.
                 </p>
 
                 <template v-else>
-                    <input
-                        v-model="search"
-                        type="search"
-                        placeholder="Filter your connections"
-                        :class="inputClasses"
-                    />
+                    <div class="relative">
+                        <i
+                            class="ti ti-search pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-neutral-500"
+                            aria-hidden="true"
+                        />
+                        <input
+                            v-model="search"
+                            type="search"
+                            placeholder="Filter your connections"
+                            aria-label="Filter your connections"
+                            class="field pl-10"
+                        />
+                    </div>
                     <div
-                        class="mt-2 max-h-72 overflow-y-auto rounded-lg border border-neutral-800"
+                        class="mt-2 max-h-72 space-y-0.5 overflow-y-auto rounded-xl bg-black/20 p-1.5 ring-1 ring-white/[0.06] ring-inset"
                     >
                         <label
                             v-for="person in visibleConnections"
                             :key="person.id"
-                            class="flex cursor-pointer items-center gap-3 border-b border-neutral-800 px-3 py-2 last:border-b-0"
+                            class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors"
                             :class="
                                 form.invitee_ids.includes(person.id)
-                                    ? 'bg-blue-950/50'
-                                    : ''
+                                    ? 'bg-emerald-400/10 ring-1 ring-emerald-300/25 ring-inset'
+                                    : 'hover:bg-white/[0.04]'
                             "
                         >
                             <input
                                 v-model="form.invitee_ids"
                                 type="checkbox"
                                 :value="person.id"
+                                class="size-4 rounded accent-emerald-400"
                             />
-                            <span
-                                class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-xs text-neutral-300"
-                            >
-                                {{
-                                    initials(person.firstName, person.lastName)
-                                }}
-                            </span>
-                            <span class="text-sm text-white">{{
+                            <UserAvatar
+                                :first-name="person.firstName"
+                                :last-name="person.lastName"
+                                :seed="person.id"
+                                size="sm"
+                            />
+                            <span class="truncate text-sm text-white">{{
                                 fullName(person)
                             }}</span>
                         </label>
+                        <p
+                            v-if="visibleConnections.length === 0"
+                            class="px-2.5 py-3 text-center text-sm text-neutral-500"
+                        >
+                            No connections match “{{ search }}”.
+                        </p>
                     </div>
                 </template>
                 <p
@@ -866,13 +898,23 @@ function submit() {
                 </p>
             </section>
 
-            <section
-                class="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
-            >
-                <h3 class="mb-2 text-sm font-medium text-white">Options</h3>
+            <section :class="sectionClasses">
+                <h3 :class="sectionHeadingClasses">
+                    <i
+                        class="ti ti-adjustments-horizontal text-emerald-300"
+                        aria-hidden="true"
+                    />
+                    Options
+                </h3>
                 <div class="flex items-center justify-between gap-3">
-                    <label class="flex items-center gap-2 text-sm text-white">
-                        <input v-model="form.limit_capacity" type="checkbox" />
+                    <label
+                        class="flex items-center gap-2.5 text-sm text-neutral-200"
+                    >
+                        <input
+                            v-model="form.limit_capacity"
+                            type="checkbox"
+                            class="size-4 rounded accent-emerald-400"
+                        />
                         Limit how many people can come
                     </label>
                     <input
@@ -883,10 +925,11 @@ function submit() {
                         :placeholder="
                             form.limit_capacity ? 'How many?' : 'No limit'
                         "
-                        class="w-28 rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 disabled:opacity-50"
+                        aria-label="Capacity"
+                        class="field w-28 shrink-0"
                     />
                 </div>
-                <p class="mt-1 text-xs text-neutral-500">
+                <p class="mt-2 text-xs text-neutral-500">
                     With a limit set, anyone who accepts after it fills joins a
                     waitlist.
                 </p>
@@ -898,12 +941,17 @@ function submit() {
                 </p>
 
                 <div
-                    class="mt-3 flex items-center justify-between border-t border-neutral-800 pt-3"
+                    class="mt-4 flex flex-col gap-2 border-t border-white/[0.07] pt-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <label class="text-sm text-white">Remind everyone</label>
+                    <label
+                        for="create-event-reminder"
+                        class="text-sm text-neutral-200"
+                        >Remind everyone</label
+                    >
                     <select
+                        id="create-event-reminder"
                         v-model.number="form.reminder_offset"
-                        class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white"
+                        class="field sm:w-auto"
                     >
                         <option
                             v-for="option in reminderOptions"
@@ -916,10 +964,12 @@ function submit() {
                 </div>
             </section>
 
-            <div class="flex items-center justify-between">
+            <div
+                class="flex flex-col-reverse gap-2 surface p-5 sm:flex-row sm:items-center sm:justify-end sm:p-6"
+            >
                 <button
                     type="button"
-                    class="text-sm text-neutral-400 hover:text-white"
+                    class="btn btn-secondary"
                     @click="emit('close')"
                 >
                     Cancel
@@ -927,7 +977,7 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing || connections.length === 0"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+                    class="btn btn-primary"
                 >
                     <i
                         v-if="form.processing"

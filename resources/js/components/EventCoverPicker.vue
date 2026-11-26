@@ -118,9 +118,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <section class="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
-        <h3 class="mb-2 text-sm font-medium text-white">Cover photo</h3>
-        <div class="relative overflow-hidden rounded-lg">
+    <section class="surface p-5 sm:p-6">
+        <h3
+            class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"
+        >
+            <i class="ti ti-photo text-emerald-300" aria-hidden="true" />
+            Cover photo
+        </h3>
+        <div class="relative overflow-hidden rounded-xl ring-1 ring-white/10">
             <img
                 :src="previewUrl"
                 alt=""
@@ -170,11 +175,11 @@ onUnmounted(() => {
                 :aria-pressed="aiSelected"
                 title="AI-generated"
                 :disabled="!generated"
-                class="relative overflow-hidden rounded-md border-2 transition-colors"
+                class="relative overflow-hidden rounded-lg ring-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
                 :class="
                     aiSelected
-                        ? 'border-card-accent'
-                        : 'border-transparent hover:border-neutral-500'
+                        ? 'ring-emerald-300'
+                        : 'ring-transparent hover:ring-white/30'
                 "
                 @click="chooseGenerated"
             >
@@ -200,11 +205,11 @@ onUnmounted(() => {
                 :aria-label="option.label"
                 :aria-pressed="!file && !aiSelected && preset === option.key"
                 :title="option.label"
-                class="overflow-hidden rounded-md border-2 transition-colors"
+                class="overflow-hidden rounded-lg ring-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
                 :class="
                     !file && !aiSelected && preset === option.key
-                        ? 'border-card-accent'
-                        : 'border-transparent hover:border-neutral-500'
+                        ? 'ring-emerald-300'
+                        : 'ring-transparent hover:ring-white/30'
                 "
                 @click="choosePreset(option.key)"
             >
@@ -216,9 +221,7 @@ onUnmounted(() => {
             </button>
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-3">
-            <label
-                class="cursor-pointer rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-white transition-colors hover:bg-neutral-800"
-            >
+            <label class="btn cursor-pointer btn-secondary px-3 py-1.5">
                 <i
                     v-if="preparing"
                     class="ti ti-loader-2 animate-spin"
@@ -236,7 +239,7 @@ onUnmounted(() => {
             <button
                 v-if="canGenerate && !generated && !generating"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-sm font-medium text-neutral-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110"
+                class="btn btn-primary px-3 py-1.5"
                 @click="emit('generate')"
             >
                 <i class="ti ti-sparkles" aria-hidden="true" />
@@ -245,7 +248,7 @@ onUnmounted(() => {
             <button
                 v-if="generated && !generating"
                 type="button"
-                class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm text-neutral-400 transition-colors hover:text-white"
+                class="btn btn-ghost px-2.5 py-1.5"
                 @click="emit('regenerate')"
             >
                 <i class="ti ti-refresh" aria-hidden="true" />
@@ -257,7 +260,7 @@ onUnmounted(() => {
                 }}</span>
                 <button
                     type="button"
-                    class="text-sm text-neutral-400 hover:text-white"
+                    class="btn btn-ghost px-2.5 py-1.5"
                     @click="setUpload(null)"
                 >
                     Remove

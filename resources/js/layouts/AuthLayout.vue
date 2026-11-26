@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BrandMark from '@/components/BrandMark.vue';
 import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
-import { home } from '@/routes';
+import { help, home } from '@/routes';
 import { Link } from '@inertiajs/vue3';
 
 defineProps<{
@@ -51,6 +51,11 @@ defineProps<{
                 </svg>
                 Your events are private and invitation-only
             </p>
+            <Link
+                :href="help()"
+                class="mt-2 text-xs font-medium text-emerald-300 transition-colors hover:text-emerald-200"
+                >What is Eventure? Read the help page</Link
+            >
         </main>
     </div>
 </template>

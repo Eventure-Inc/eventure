@@ -196,3 +196,6 @@ Route::get('/i/{token}', [InviteLinkController::class, 'show'])
 // schedule, identified by the token itself, not a logged-in session.
 Route::get('/calendar/feed/{token}.ics', [CalendarFeedController::class, 'show'])
     ->name('calendar.feed');
+
+// Public: explains Eventure to visitors before they sign up, and to members.
+Route::inertia('/help', 'Help')->name('help');

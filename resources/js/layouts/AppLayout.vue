@@ -3,7 +3,7 @@ import BrandMark from '@/components/BrandMark.vue';
 import CreateEventButton from '@/components/CreateEventButton.vue';
 import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
-import { home, logout } from '@/routes';
+import { help, home, logout } from '@/routes';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as calendarIndex } from '@/routes/calendar';
 import connectionRoutes from '@/routes/connections';
@@ -580,6 +580,16 @@ const dropdownTransition = {
                                         aria-hidden="true"
                                     />
                                     Notification log
+                                </Link>
+                                <Link
+                                    :href="help()"
+                                    class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-neutral-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                                >
+                                    <i
+                                        class="ti ti-help-circle text-base text-neutral-500"
+                                        aria-hidden="true"
+                                    />
+                                    Help
                                 </Link>
                                 <Link
                                     :href="logout()"

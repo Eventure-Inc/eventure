@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
             :value="modelValue"
             required
             placeholder="Address or place name"
-            class="w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none"
+            class="field"
             @input="updateFallbackLocation"
         />
     </div>
@@ -139,9 +139,9 @@ onBeforeUnmount(() => {
 .place-autocomplete {
     display: block;
     width: 100%;
-    background-color: #0a0a0a;
-    border: 1px solid #404040;
-    border-radius: 0.375rem;
+    background-color: rgb(0 0 0 / 0.35);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 0.75rem;
     color: white;
     font-size: 0.875rem;
     color-scheme: dark;

@@ -10,12 +10,14 @@ const props = withDefaults(
         open: boolean;
         title: string;
         confirmLabel: string;
+        cancelLabel?: string;
         processingLabel?: string;
         processing?: boolean;
         tone?: 'danger' | 'warning' | 'brand';
         icon?: string;
     }>(),
     {
+        cancelLabel: 'Cancel',
         processingLabel: undefined,
         processing: false,
         tone: 'danger',
@@ -125,7 +127,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown));
                             class="btn btn-secondary"
                             @click="emit('cancel')"
                         >
-                            Cancel
+                            {{ cancelLabel }}
                         </button>
                         <button
                             type="button"
