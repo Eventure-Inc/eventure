@@ -28,7 +28,7 @@ Settled team decisions. Follow them unless the user changes one.
 
 **Workflow**
 
-- The app is not in production: change the schema by editing existing migrations, not by adding new ones, until told otherwise (rebuild locally with `php artisan migrate:fresh`).
+- The app is now in production: schema changes must go through new migrations, not edits to existing ones.
 - Team members use different local databases (SQLite is the default); keep code portable across drivers. Tests use SQLite, so row-lock (`lockForUpdate`) behavior isn't truly exercised — accepted.
 - Ask before installing any package (e.g. Reverb, Google Maps, Tabler icons), at the point a feature needs it.
 - Business rules live in single-purpose action classes in `app/Actions/<Area>/` (like `app/Actions/Fortify`). No service layer. Controllers stay thin.
