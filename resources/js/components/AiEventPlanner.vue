@@ -394,7 +394,7 @@ defineExpose({ focus: () => input.value?.focus() });
         class="flex h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 shadow-2xl shadow-black/50"
     >
         <header
-            class="relative flex shrink-0 items-start gap-3 overflow-hidden border-b border-white/10 px-4 py-4 sm:px-6"
+            class="relative flex shrink-0 flex-wrap items-start gap-3 overflow-hidden border-b border-white/10 px-4 py-4 sm:flex-nowrap sm:px-6"
         >
             <div
                 class="pointer-events-none absolute -top-24 -right-16 size-56 rounded-full bg-emerald-500/15 blur-3xl"
@@ -416,7 +416,10 @@ defineExpose({ focus: () => input.value?.focus() });
             </div>
             <div class="relative min-w-0 flex-1">
                 <h2 class="text-lg font-semibold text-white">Plan with AI</h2>
-                <p class="text-sm text-neutral-400">
+                <p
+                    class="text-sm text-neutral-400"
+                    :class="{ 'hidden sm:block': turns.length }"
+                >
                     Describe your event. Real venues come from Google Maps.
                 </p>
                 <TransitionGroup
@@ -436,24 +439,29 @@ defineExpose({ focus: () => input.value?.focus() });
                     </li>
                 </TransitionGroup>
             </div>
-            <button
-                v-if="selectedTheme"
-                type="button"
-                class="relative shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-emerald-200 ring-1 ring-emerald-300/30 transition-colors hover:bg-emerald-400/10"
-                @click="changeTheme"
+            <div
+                v-if="selectedTheme || turns.length"
+                class="relative flex w-full justify-end gap-2 sm:w-auto sm:shrink-0"
             >
-                <i class="ti ti-palette" aria-hidden="true" />
-                Change theme
-            </button>
-            <button
-                v-if="turns.length"
-                type="button"
-                class="relative shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-400 ring-1 ring-white/10 transition-colors hover:bg-white/5 hover:text-white"
-                @click="startOver"
-            >
-                <i class="ti ti-refresh" aria-hidden="true" />
-                Start over
-            </button>
+                <button
+                    v-if="selectedTheme"
+                    type="button"
+                    class="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-200 ring-1 ring-emerald-300/30 transition-colors hover:bg-emerald-400/10"
+                    @click="changeTheme"
+                >
+                    <i class="ti ti-palette" aria-hidden="true" />
+                    Change theme
+                </button>
+                <button
+                    v-if="turns.length"
+                    type="button"
+                    class="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap text-neutral-400 ring-1 ring-white/10 transition-colors hover:bg-white/5 hover:text-white"
+                    @click="startOver"
+                >
+                    <i class="ti ti-refresh" aria-hidden="true" />
+                    Start over
+                </button>
+            </div>
         </header>
 
         <div
