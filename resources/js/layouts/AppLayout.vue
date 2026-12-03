@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { getPageAds } from '@/adConfig'; 
-import AdBanner from '@/components/AdBanner.vue'; 
+import { getPageAds } from '@/adConfig';
+import AdBanner from '@/components/AdBanner.vue';
 import BrandMark from '@/components/BrandMark.vue';
 import CreateEventButton from '@/components/CreateEventButton.vue';
 import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
@@ -314,7 +314,10 @@ const dropdownTransition = {
             </div>
         </div>
 
-        <div v-if="ads" class="relative shell flex justify-center pt-3">
+        <div
+            v-if="ads"
+            class="relative shell flex justify-center pt-3 min-[1100px]:hidden"
+        >
             <AdBanner
                 v-bind="ads.top"
                 class="mx-auto w-full max-w-[728px]"
@@ -323,7 +326,7 @@ const dropdownTransition = {
         </div>
 
         <header
-            class="sticky top-0 z-[15] mt-3 border-b border-white/[0.06] bg-graphite-950/60 backdrop-blur-md backdrop-saturate-150"
+            class="sticky top-0 z-[15] mt-3 border-b border-white/[0.06] bg-graphite-950/60 backdrop-blur-md backdrop-saturate-150 min-[1100px]:mt-0"
         >
             <nav class="shell flex h-16 items-center gap-3" aria-label="Main">
                 <Link

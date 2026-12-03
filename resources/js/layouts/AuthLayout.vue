@@ -13,7 +13,7 @@ const page = usePage();
 const ads = computed(() =>
     ['auth/Login', 'auth/Register'].includes(page.component)
         ? undefined
-        : getPageAds(page.component)
+        : getPageAds(page.component),
 );
 
 defineProps<{

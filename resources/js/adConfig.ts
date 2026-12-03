@@ -81,7 +81,7 @@ const pageAds: Record<string, AdSet> = {
             alt: 'Best Buy advertisement',
         },
     },
-    
+
     'events/Show': {
         top: {
             image: '/images/ads/event-top.png',
