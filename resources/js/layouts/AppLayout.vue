@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getPageAds } from '@/adConfig';
+import AdBanner from '@/components/AdBanner.vue';
 import BrandMark from '@/components/BrandMark.vue';
 import CreateEventButton from '@/components/CreateEventButton.vue';
 import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
@@ -34,6 +36,7 @@ const props = withDefaults(
 );
 
 const page = usePage();
+const ads = computed(() => getPageAds(page.component));
 const user = computed(() => page.props.auth.user);
 const impersonator = computed(() => page.props.auth.impersonator);
 const fullName = computed(
@@ -311,20 +314,19 @@ const dropdownTransition = {
             </div>
         </div>
 
-        <div class="relative shell flex justify-center pt-3">
-            <div
-                class="flex h-12 w-full max-w-[728px] items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 bg-graphite-950/50 sm:h-[90px]"
-            >
-                <span
-                    class="text-[11px] tracking-[0.2em] text-neutral-600 uppercase"
-                    >advertisement</span
-                >
-                <span class="text-[11px] text-neutral-600">728 × 90</span>
-            </div>
+        <div
+            v-if="ads"
+            class="relative shell flex justify-center pt-3 min-[1100px]:hidden"
+        >
+            <AdBanner
+                v-bind="ads.top"
+                class="mx-auto w-full max-w-[728px]"
+                wide
+            />
         </div>
 
         <header
-            class="sticky top-0 z-[15] mt-3 border-b border-white/[0.06] bg-graphite-950/60 backdrop-blur-md backdrop-saturate-150"
+            class="sticky top-0 z-[15] mt-3 border-b border-white/[0.06] bg-graphite-950/60 backdrop-blur-md backdrop-saturate-150 min-[1100px]:mt-0"
         >
             <nav class="shell flex h-16 items-center gap-3" aria-label="Main">
                 <Link
@@ -611,7 +613,24 @@ const dropdownTransition = {
         </header>
 
         <main class="relative animate-rise pb-28 md:pb-12">
-            <slot />
+            <div
+                v-if="ads"
+                class="mx-auto grid max-w-[1800px] grid-cols-1 items-start gap-4 px-3 min-[1100px]:grid-cols-[120px_minmax(0,1fr)_120px] 2xl:grid-cols-[160px_minmax(0,1fr)_160px]"
+            >
+                <aside class="hidden pt-12 min-[1100px]:block">
+                    <AdBanner v-bind="ads.left" />
+                </aside>
+
+                <div class="min-w-0">
+                    <slot />
+                </div>
+
+                <aside class="hidden pt-12 min-[1100px]:block">
+                    <AdBanner v-bind="ads.right" />
+                </aside>
+            </div>
+
+            <slot v-else />
         </main>
 
         <!-- Mobile tab bar, with the create button front and center. -->

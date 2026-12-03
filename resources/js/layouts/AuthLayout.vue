@@ -3,6 +3,18 @@ import BrandMark from '@/components/BrandMark.vue';
 import LiquidAtmosphere from '@/components/LiquidAtmosphere.vue';
 import { help, home } from '@/routes';
 import { Link } from '@inertiajs/vue3';
+import AdBanner from '@/components/AdBanner.vue';
+import { getPageAds } from '@/adConfig';
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+
+const page = usePage();
+
+const ads = computed(() =>
+    ['auth/Login', 'auth/Register'].includes(page.component)
+        ? undefined
+        : getPageAds(page.component),
+);
 
 defineProps<{
     title: string;
